@@ -177,8 +177,8 @@
               </div>
             </div>
 
-            <div class="inv-estadisticas usr-estadisticas">
-              <div class="inv-estadistica inv-estadistica--usr-bodegueros is-active">
+            <div class="inv-estadisticas inv-estadisticas--luz usr-estadisticas">
+              <div class="inv-estadistica inv-estadistica--usr-bodegueros">
                 <span class="inv-estadistica__dot" aria-hidden="true"></span>
                 <span class="inv-estadistica__label">Bodegueros</span>
                 <strong class="inv-estadistica__value">{{ stats().bodegueros }}</strong>
@@ -308,7 +308,7 @@
         </div>
 
         @if (esVistaAgencia()) {
-          <div class="inv-estadisticas usr-estadisticas usr-estadisticas--inline">
+          <div class="inv-estadisticas inv-estadisticas--luz usr-estadisticas usr-estadisticas--inline">
             <div class="inv-estadistica inv-estadistica--usr-bodegueros">
               <span class="inv-estadistica__label">Bodegueros</span>
               <strong class="inv-estadistica__value">{{ statsVista().bodegueros }}</strong>

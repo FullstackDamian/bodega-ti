@@ -661,6 +661,26 @@
   }
 }
 
+// KPI informativos: no se eligen, así que ninguno destaca sobre los demás. Cada
+// uno se ilumina con su color (`--kpi`), mezclado con el fondo del tema para que
+// la intensidad sea la justa en claro y en oscuro.
+.inv-estadisticas--luz .inv-estadistica {
+  // Sin efecto al pasar el ratón: pulsarlos no hace nada.
+  &,
+  &:hover {
+    border-color: color-mix(in srgb, var(--kpi) 45%, var(--dash-border));
+    background: color-mix(in srgb, var(--kpi) 10%, var(--dash-stat-bg));
+    box-shadow: 0 3px 14px color-mix(in srgb, var(--kpi) 16%, transparent);
+    transform: none;
+    cursor: default;
+  }
+
+  .inv-estadistica__dot {
+    background: var(--kpi);
+    box-shadow: 0 0 7px color-mix(in srgb, var(--kpi) 70%, transparent);
+  }
+}
+
 .inv-estadistica__dot {
   width: 6px;
   height: 6px;
