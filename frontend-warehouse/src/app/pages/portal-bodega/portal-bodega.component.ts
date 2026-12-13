@@ -1,3 +1,9 @@
+import {
+  RailCategoria,
+  TRAZO_CATEGORIA,
+  buscarCategoria,
+  construirRailCategorias,
+} from '../../core/utils/categoria-icono.utils';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,7 +15,7 @@ import { AgenciaApiService } from '../../core/services/agencia-api.service';
 import { ArticuloApiService } from '../../core/services/articulo-api.service';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { CategoriaApiService } from '../../core/services/categoria-api.service';
-import { MobileNavIcon, MobileShellService } from '../../core/services/mobile-shell.service';
+import { MobileShellService } from '../../core/services/mobile-shell.service';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ArticuloDetalleDrawerComponent } from '../../shared/components/articulo-detalle-drawer/articulo-detalle-drawer.component';
 import { UiSelectComponent } from '../../shared/components/ui-select/ui-select.component';
@@ -23,19 +29,10 @@ import {
 import { codigoDeEstado } from '../../core/utils/catalogo.utils';
 import { EstadoCatalogoService } from '../../core/services/estado-catalogo.service';
 import { BadgeEstadoView } from '../../core/utils/estado-colores.utils';
-import { totalAmountParts } from '../../shared/utils/inv-chart.utils';
 
 type FiltroEstado = 'todos' | 'disponibles' | 'en_uso' | 'mantencion';
 type VistaPanel = 'dashboard' | string;
 type MetricaId = 'total' | 'disponibles' | 'en_uso' | 'mantencion';
-
-interface RailCategoria {
-  /** Slug solo para iconos del template (@switch). */
-  id: string;
-  categoriaUuid: string;
-  label: string;
-  ariaLabel: string;
-}
 
 interface CategoriaContexto {
   uuid: string;
@@ -82,7 +79,6 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
   /** Vista llegada por URL (?vista=) pendiente de aplicar (drawer móvil). */
   private readonly vistaUrlPendiente = signal<string | null>(null);
   readonly auth = inject(AuthSessionService);
-  readonly totalAmountParts = totalAmountParts;
 
   busqueda = signal('');
   filtroEstado = signal<FiltroEstado>('todos');
@@ -95,6 +91,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
   /** Métrica con lista desplegada en el panel (null = cerrado). */
   metricaDesplegada = signal<MetricaId | null>(null);
 
+  readonly trazoCategoria = TRAZO_CATEGORIA;
   readonly railCategorias = signal<RailCategoria[]>([]);
   readonly subcategoriasAgencia = signal<Subcategoria[]>([]);
   readonly articulos = signal<Articulo[]>([]);
@@ -114,7 +111,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
   private categoriasByUuid = computed(() => {
     const map = new Map<string, string>();
     for (const c of this.railCategorias()) {
-      map.set(c.categoriaUuid, c.label);
+      map.set(c.uuid, c.label);
     }
     return map;
   });
@@ -151,10 +148,10 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
           this.categoriaContexto.set(null);
           return;
         }
-        const cat = cats.find((c) => c.categoriaUuid === view || c.id === view);
+        const cat = buscarCategoria(cats, view);
         if (!cat) return;
         this.vistaUrlPendiente.set(null);
-        this.setVistaPanel(cat.categoriaUuid);
+        this.setVistaPanel(cat.uuid);
       });
     });
 
@@ -165,7 +162,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
       const viewTitle =
         vista === 'dashboard'
           ? 'Panel'
-          : (cats.find((c) => c.categoriaUuid === vista)?.label ?? 'Existencias');
+          : (cats.find((c) => c.uuid === vista)?.label ?? 'Existencias');
 
       this.mobileShell.setContext({
         sectionKey: 'existencias',
@@ -180,11 +177,11 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
             run: () => this.vistaPanel.set('dashboard'),
           },
           ...cats.map((cat) => ({
-            id: cat.categoriaUuid,
+            id: cat.uuid,
             label: cat.label,
-            icon: portalRailIcon(cat.id),
-            active: vista === cat.categoriaUuid,
-            run: () => this.setVistaPanel(cat.categoriaUuid),
+            icon: cat.icono,
+            active: vista === cat.uuid,
+            run: () => this.setVistaPanel(cat.uuid),
           })),
         ],
       });
@@ -206,7 +203,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
       const ag = this.agenciaActual();
       return ag ? `Bodega · ${ag.nombre}` : 'Bodega';
     }
-    const cat = this.railCategorias().find((c) => c.categoriaUuid === vista);
+    const cat = this.railCategorias().find((c) => c.uuid === vista);
     return cat?.label ?? 'Existencias';
   });
 
@@ -255,7 +252,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
     const subByUuid = this.subcategoriasByUuid();
     const cats = this.railCategorias();
     const counts = new Map<string, number>();
-    for (const cat of cats) counts.set(cat.categoriaUuid, 0);
+    for (const cat of cats) counts.set(cat.uuid, 0);
 
     for (const a of this.articulos()) {
       const sub = subByUuid.get(a.subcategoria_uuid);
@@ -265,9 +262,9 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
 
     const max = Math.max(1, ...counts.values());
     return cats.map((cat) => {
-      const count = counts.get(cat.categoriaUuid) ?? 0;
+      const count = counts.get(cat.uuid) ?? 0;
       return {
-        id: cat.categoriaUuid,
+        id: cat.uuid,
         label: cat.label,
         count,
         pct: Math.round((count / max) * 100),
@@ -369,9 +366,9 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
       this.categoriaContexto.set(null);
       return;
     }
-    const cat = this.railCategorias().find((c) => c.categoriaUuid === vista);
+    const cat = this.railCategorias().find((c) => c.uuid === vista);
     if (cat) {
-      this.categoriaContexto.set({ uuid: cat.categoriaUuid, nombre: cat.label });
+      this.categoriaContexto.set({ uuid: cat.uuid, nombre: cat.label });
     }
   }
 
@@ -473,7 +470,7 @@ export class PortalBodegaComponent implements OnInit, OnDestroy {
     });
 
     this.categoriaApi.listarCategorias({ agenciaUuid }).subscribe({
-      next: (cats) => this.railCategorias.set(buildRailCategorias(cats)),
+      next: (cats) => this.railCategorias.set(construirRailCategorias(cats)),
       error: (err) => {
         console.error('Error cargando categorías:', err);
         this.railCategorias.set([]);
@@ -513,78 +510,3 @@ function bucketEstado(estadoNombre: string, estadoCodigo?: string): BucketEstado
   return null;
 }
 
-const RAIL_ICON_SLUG_BY_CATEGORIA_NOMBRE: Readonly<Record<string, string>> = {
-  Equipos: 'equipos',
-  Periféricos: 'perifericos',
-  Audio: 'audio',
-  Filmación: 'filmacion',
-  Bodega: 'stands',
-  Stands: 'stands',
-  'Stands publicitarios': 'stands',
-};
-
-const RAIL_CATEGORIA_ICON_ORDER: readonly string[] = [
-  'equipos',
-  'perifericos',
-  'audio',
-  'filmacion',
-  'stands',
-];
-
-function labelCategoriaRail(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  if (trimmed === 'Stands' || trimmed === 'Stands publicitarios' || trimmed === 'Bodega') {
-    return 'Bodega';
-  }
-  return trimmed;
-}
-
-function categoriaNombreARailIconSlug(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  const exact = RAIL_ICON_SLUG_BY_CATEGORIA_NOMBRE[trimmed];
-  if (exact) return exact;
-
-  const n = trimmed
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
-  if (n.startsWith('equipo')) return 'equipos';
-  if (n.startsWith('perifer')) return 'perifericos';
-  if (n.startsWith('audio')) return 'audio';
-  if (n.startsWith('film')) return 'filmacion';
-  if (n.startsWith('stand')) return 'stands';
-  return 'otro';
-}
-
-function buildRailCategorias(categorias: Categoria[]): RailCategoria[] {
-  const items = categorias.map((cat) => ({
-    id: categoriaNombreARailIconSlug(cat.nombre),
-    categoriaUuid: cat.uuid,
-    label: labelCategoriaRail(cat.nombre),
-    ariaLabel: labelCategoriaRail(cat.nombre),
-  }));
-
-  return items.sort((a, b) => {
-    const ia = RAIL_CATEGORIA_ICON_ORDER.indexOf(a.id);
-    const ib = RAIL_CATEGORIA_ICON_ORDER.indexOf(b.id);
-    return (ia === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ia)
-      - (ib === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ib);
-  });
-}
-
-function portalRailIcon(slug: string): MobileNavIcon {
-  switch (slug) {
-    case 'equipos':
-      return 'equipos';
-    case 'perifericos':
-      return 'perifericos';
-    case 'audio':
-      return 'audio';
-    case 'filmacion':
-      return 'filmacion';
-    case 'stands':
-      return 'bodega';
-    default:
-      return 'default';
-  }
-}

@@ -52,7 +52,6 @@ import {
   OrganizacionDrawerComponent,
   OrganizacionDrawerTipo,
 } from '../../shared/components/organizacion-drawer/organizacion-drawer.component';
-import { totalAmountParts } from '../../shared/utils/inv-chart.utils';
 import {
   descargarBlobComoArchivo,
   mensajeErrorDescargaBlob,
@@ -469,7 +468,6 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   nuevaCategoria = { nombre: '' };
   nuevaSubcategoria = { nombre: '', categoria_uuid: '' };
 
-  readonly totalAmountParts = totalAmountParts;
 
   readonly agenciaFilterOptions = computed((): UiSelectOption[] =>
     this.agenciasCatalogo().map((a) => ({

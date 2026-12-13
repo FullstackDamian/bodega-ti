@@ -1,4 +1,11 @@
 import {
+  RailCategoria,
+  TRAZO_CATEGORIA,
+  buscarCategoria,
+  construirRailCategorias,
+  iconoDeCategoria,
+} from '../../core/utils/categoria-icono.utils';
+import {
   Component,
   ElementRef,
   HostListener,
@@ -25,7 +32,6 @@ import { ArticuloApiService } from "../../core/services/articulo-api.service";
 import { EstadoCatalogoService } from "../../core/services/estado-catalogo.service";
 import { SolicitudApiService } from "../../core/services/solicitud-api.service";
 import {
-  MobileNavIcon,
   MobileShellService,
 } from "../../core/services/mobile-shell.service";
 import { EstadoSolicitud } from "../../core/models/solicitud.model";
@@ -67,14 +73,6 @@ interface SugerenciaBusqueda {
   articulo?: Articulo;
   movimiento?: MovimientoReciente;
   agenciaUuid?: string;
-}
-
-interface RailCategoria {
-  /** Slug solo para iconos del template (@switch); label viene de la API sin modificar. */
-  id: string;
-  categoriaUuid: string;
-  label: string;
-  ariaLabel: string;
 }
 
 interface CategoriaContexto {
@@ -255,6 +253,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
   private clearHighlightTimer: ReturnType<typeof setTimeout> | null = null;
   private scrollExistenciasRaf: number | null = null;
 
+  readonly trazoCategoria = TRAZO_CATEGORIA;
   readonly railCategorias = signal<RailCategoria[]>([]);
   readonly categoriasAgencia = signal<Categoria[]>([]);
   readonly categoriaContexto = signal<CategoriaContexto | null>(null);
@@ -351,7 +350,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
       const viewTitle =
         vista === "dashboard"
           ? "Panel"
-          : (cats.find((c) => c.id === vista)?.label ?? "Inventario");
+          : (cats.find((c) => c.uuid === vista)?.label ?? "Inventario");
 
       this.mobileShell.setContext({
         sectionKey: "inventario",
@@ -370,11 +369,11 @@ export class InventarioComponent implements OnInit, OnDestroy {
             },
           },
           ...cats.map((cat) => ({
-            id: cat.id,
+            id: cat.uuid,
             label: cat.label,
-            icon: railSlugToMobileIcon(cat.id),
-            active: vista === cat.id,
-            run: () => this.setVistaPanel(cat.id),
+            icon: cat.icono,
+            active: vista === cat.uuid,
+            run: () => this.setVistaPanel(cat.uuid),
           })),
         ],
         fab: this.canCrearArticulo()
@@ -508,7 +507,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
     const vista = this.vistaPanel();
     if (vista === "dashboard") return "Inventario";
     if (vista === "lista") return "Resultados de búsqueda";
-    const cat = this.railCategorias().find((c) => c.id === vista);
+    const cat = this.railCategorias().find((c) => c.uuid === vista);
     return cat?.label ?? "Inventario";
   });
 
@@ -1004,7 +1003,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
   /** Categoría Bodega/Stands: columnas y ficha distintas al resto. */
   readonly esVistaBodega = computed(() => {
     const nombre = this.categoriaContexto()?.nombre ?? "";
-    return categoriaNombreARailIconSlug(nombre) === "stands";
+    return iconoDeCategoria(nombre) === "stands";
   });
 
   /** Listado predictivo del buscador (equipos, movimientos, agencias). */
@@ -1270,10 +1269,11 @@ export class InventarioComponent implements OnInit, OnDestroy {
       this.categoriaContexto.set(null);
       return;
     }
-    const cat = this.railCategorias().find((c) => c.id === vista);
+    const cat = buscarCategoria(this.railCategorias(), vista);
     if (cat) {
+      this.vistaPanel.set(cat.uuid);
       this.categoriaContexto.set({
-        uuid: cat.categoriaUuid,
+        uuid: cat.uuid,
         nombre: cat.label,
       });
     }
@@ -1327,15 +1327,6 @@ export class InventarioComponent implements OnInit, OnDestroy {
 
   resumenDrawerVisible(card: ResumenCard): boolean {
     return this.resumenActivo() === card && this.resumenDrawerAbierto();
-  }
-
-  /** Parte principal + último dígito (acento azul BodegaTI en el gráfico). */
-  totalAmountParts(total: number): { prefix: string; accent: string } {
-    const value = String(total);
-    if (value.length <= 1) {
-      return { prefix: "", accent: value };
-    }
-    return { prefix: value.slice(0, -1), accent: value.slice(-1) };
   }
 
   badgeArticulo(articulo: Articulo): BadgeEquipo {
@@ -1824,15 +1815,23 @@ export class InventarioComponent implements OnInit, OnDestroy {
     this.categoriaApi.listarCategorias({ agenciaUuid }).subscribe({
       next: (categorias) => {
         this.categoriasAgencia.set(categorias);
-        const rail = this.buildRailCategorias(categorias);
+        const rail = construirRailCategorias(categorias);
+        // Cada agencia tiene sus propias categorias: al cambiar de agencia se
+        // sigue en la que se llama igual.
+        const anterior = this.railCategorias().find(
+          (c) => c.uuid === this.vistaPanel(),
+        );
         this.railCategorias.set(rail);
 
         const vista = this.vistaPanel();
         if (vista !== "dashboard") {
-          const cat = rail.find((c) => c.id === vista);
+          const cat =
+            buscarCategoria(rail, vista) ??
+            rail.find((c) => c.label === anterior?.label);
           if (cat) {
+            this.vistaPanel.set(cat.uuid);
             this.categoriaContexto.set({
-              uuid: cat.categoriaUuid,
+              uuid: cat.uuid,
               nombre: cat.label,
             });
           } else {
@@ -1967,23 +1966,6 @@ export class InventarioComponent implements OnInit, OnDestroy {
     });
   }
 
-  private buildRailCategorias(categorias: Categoria[]): RailCategoria[] {
-    const items = categorias.map((cat) => ({
-      id: categoriaNombreARailIconSlug(cat.nombre),
-      categoriaUuid: cat.uuid,
-      label: labelCategoriaRail(cat.nombre),
-      ariaLabel: labelCategoriaRail(cat.nombre),
-    }));
-
-    return items.sort((a, b) => {
-      const ia = RAIL_CATEGORIA_ICON_ORDER.indexOf(a.id);
-      const ib = RAIL_CATEGORIA_ICON_ORDER.indexOf(b.id);
-      return (
-        (ia === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ia) -
-        (ib === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ib)
-      );
-    });
-  }
 }
 
 type BucketEstadistico =
@@ -2175,69 +2157,6 @@ function ordenarEstadosTabs(estados: Estado[]): Estado[] {
     const cb = codigoDeEstado(b);
     return (ORDEN_ESTADOS_TABS[ca] ?? fallback) - (ORDEN_ESTADOS_TABS[cb] ?? fallback);
   });
-}
-
-// TODO-TEMPORAL: solo para elegir icono del rail (@switch). No altera nombres de API.
-const RAIL_ICON_SLUG_BY_CATEGORIA_NOMBRE: Readonly<Record<string, string>> = {
-  Equipos: "equipos",
-  Periféricos: "perifericos",
-  Audio: "audio",
-  Filmación: "filmacion",
-  Bodega: "stands",
-  Stands: "stands",
-  "Stands publicitarios": "stands",
-};
-
-/** Orden visual original del rail (independiente del ORDER BY nombre de la API). */
-const RAIL_CATEGORIA_ICON_ORDER: readonly string[] = [
-  "equipos",
-  "perifericos",
-  "audio",
-  "filmacion",
-  "stands",
-];
-
-function labelCategoriaRail(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  if (
-    trimmed === "Stands" ||
-    trimmed === "Stands publicitarios" ||
-    trimmed === "Bodega"
-  ) {
-    return "Bodega";
-  }
-  return trimmed;
-}
-
-function categoriaNombreARailIconSlug(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  const exact = RAIL_ICON_SLUG_BY_CATEGORIA_NOMBRE[trimmed];
-  if (exact) return exact;
-
-  const n = trimmed.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  if (n.startsWith("equipo")) return "equipos";
-  if (n.startsWith("perifer")) return "perifericos";
-  if (n.startsWith("audio")) return "audio";
-  if (n.startsWith("film")) return "filmacion";
-  if (n.startsWith("stand")) return "stands";
-  return "otro";
-}
-
-function railSlugToMobileIcon(slug: string): MobileNavIcon {
-  switch (slug) {
-    case "equipos":
-      return "equipos";
-    case "perifericos":
-      return "perifericos";
-    case "audio":
-      return "audio";
-    case "filmacion":
-      return "filmacion";
-    case "stands":
-      return "bodega";
-    default:
-      return "default";
-  }
 }
 
 function scaleTrendToValue(trend: number[], currentValue: number): number[] {

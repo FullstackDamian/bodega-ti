@@ -83,11 +83,3 @@ export function buildChartSeriesGeometries<T extends string>(
     };
   });
 }
-
-export function totalAmountParts(total: number): { prefix: string; accent: string } {
-  const value = String(total);
-  if (value.length <= 1) {
-    return { prefix: '', accent: value };
-  }
-  return { prefix: value.slice(0, -1), accent: value.slice(-1) };
-}
