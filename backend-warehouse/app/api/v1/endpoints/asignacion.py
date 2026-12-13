@@ -21,13 +21,16 @@ from app.api.deps import (
     require_role,
 )
 from app.core import avisos_vivos
-from app.core.catalogo import CODIGOS_QUE_NO_POSEEN
+from app.core.catalogo import ROLES_TODOS
 from app.core.exceptions import (
     AppError,
+    CuadrillaNoAdmiteGenteError,
     DestinatarioNoValidoError,
     EstadoCatalogoFaltanteError,
     LiderConCuadrillasError,
+    PersonaConEquiposError,
     RecursoNoEncontradoError,
+    TraspasoInvalidoError,
 )
 from app.db.db_manager import get_connection
 from app.repositories.asignacion_repository import (
@@ -46,7 +49,6 @@ from app.repositories.notificacion_repository import (
     NotificacionRepository,
 )
 from app.repositories.solicitud_repository import SolicitudRepository
-from app.repositories.usuario_repository import UsuarioRepository
 from app.schemas.asignacion import (
     DESTINO_DEVOLVER,
     DESTINO_REASIGNAR,
@@ -67,19 +69,15 @@ from app.schemas.asignacion import (
     TraspasarCuadrillaRequest,
 )
 from app.schemas.usuario import UsuarioEnSesion
+from app.services import lider_service
 from app.services.solicitud_service import (
     EstadoSolicitudInvalidoError,
     uuids_del_kit,
 )
 
-# `colaborador` en la lista hace que pase cualquier rol que no sea bodega —
-# hoy, team_leader. Mismo idioma que el resto de los routers.
-_ROLES_LIDER = ("admin", "bodeguero", "colaborador")
+# Entran todos: lo que cada uno ve lo acota su ficha de líder, no el rol.
+_ROLES_LIDER = ROLES_TODOS
 _ROLES_BODEGA = ("admin", "bodeguero")
-
-# Roles de gestión: nunca piden ni poseen equipos, así que tampoco pueden ser
-# líderes. Es la misma regla que ya aplica `assert_gestion_lider` al revés.
-_ROLES_QUE_NO_POSEEN = CODIGOS_QUE_NO_POSEEN
 
 # Estados en los que el equipo sigue fuera de bodega Y dentro de la cadena de
 # custodia del líder, o sea: puede cambiar de manos entre integrantes.
@@ -90,14 +88,11 @@ _ROLES_QUE_NO_POSEEN = CODIGOS_QUE_NO_POSEEN
 _ESTADOS_EQUIPO_FUERA = frozenset({"entregada", "extension_solicitada"})
 
 
-class PersonaConEquiposError(AppError):
-    status_code = 409
-    code = "PERSONA_CON_EQUIPOS"
+class PersonaConCuentaError(AppError):
+    """Lo que pertenece a la cuenta no se edita desde la ficha."""
 
-
-class TraspasoInvalidoError(AppError):
     status_code = 409
-    code = "TRASPASO_INVALIDO"
+    code = "PERSONA_CON_CUENTA"
 
 
 class CuadrillaConGenteError(AppError):
@@ -105,28 +100,6 @@ class CuadrillaConGenteError(AppError):
 
     status_code = 409
     code = "CUADRILLA_CON_GENTE"
-
-
-class CuadrillaNoAdmiteGenteError(AppError):
-    """Cerrar la puerta de atrás del guardián de `desactivar_lider`.
-
-    Prohibir apagar a un líder con gente no basta si luego se le puede meter
-    gente: vaciar la cuadrilla, apagar al líder y volver a poblarla llega al
-    mismo estado —integrantes con equipos y nadie que pueda moverlos— por otro
-    camino. El invariante real no es «un líder siempre tiene cuadrilla», es
-    **toda persona activa pertenece a una cuadrilla con líder activo**.
-    """
-
-    status_code = 409
-    code = "CUADRILLA_NO_ADMITE_GENTE"
-
-
-class UsuarioNoHabilitableError(AppError):
-    """El usuario no puede ser líder: no existe, está inactivo, no tiene
-    agencia, o su rol es de gestión (admin y bodeguero nunca poseen equipos)."""
-
-    status_code = 409
-    code = "USUARIO_NO_HABILITABLE"
 
 
 class DestinoEquiposInvalidoError(AppError):
@@ -236,119 +209,15 @@ async def crear_lider(
     conn: asyncpg.Connection = Depends(get_connection),
     usuario: UsuarioEnSesion = Depends(require_role("admin")),
 ):
-    repo = LiderRepository(conn)
-
-    # El usuario tiene que poder ser líder. Sin esto un uuid inexistente
-    # revienta con ForeignKeyViolation y sale un 500 sin explicación.
-    candidato = await UsuarioRepository(conn).obtener_respuesta_por_uuid(
-        payload.usuario_uuid
-    )
-    if candidato is None:
-        raise RecursoNoEncontradoError(
-            f"No existe usuario con uuid {payload.usuario_uuid}"
-        )
-    if not candidato.activo:
-        raise UsuarioNoHabilitableError(
-            f"{candidato.nombre} está desactivado. Reactívalo antes de hacerlo líder."
-        )
-    if candidato.agencia_uuid is None:
-        raise UsuarioNoHabilitableError(
-            f"{candidato.nombre} no tiene agencia. La de un líder se hereda de su "
-            "usuario, y sin ella sus equipos quedan fuera de todo alcance."
-        )
-    if candidato.rol_codigo in _ROLES_QUE_NO_POSEEN:
-        raise UsuarioNoHabilitableError(
-            f"Un {candidato.rol_nombre.lower()} no puede ser líder: administración "
-            "y bodega gestionan equipos, no los reciben ni los reparten."
-        )
-
-    ya_era = await repo.obtener_por_usuario(payload.usuario_uuid)
-    nombre_cuadrilla = (payload.cuadrilla_nombre or "").strip()
-    crepo = CuadrillaRepository(conn)
-
-    # Trasladarle una que ya existe es el camino normal cuando alguien entra a
-    # hacerse cargo de un equipo en marcha. Se valida antes de crear nada para
-    # no dejar una ficha de líder huérfana si el traslado no es posible.
-    existente = None
-    if payload.cuadrilla_uuid:
-        existente = await crepo.obtener_por_uuid(payload.cuadrilla_uuid)
-        if existente is None:
-            raise RecursoNoEncontradoError(
-                f"No existe equipo con uuid {payload.cuadrilla_uuid}"
-            )
-        if not existente.activa:
-            raise TraspasoInvalidoError(
-                f"«{existente.nombre}» está archivado. Desarchívalo antes de "
-                "asignárselo a alguien."
-            )
-        if existente.agencia_uuid != candidato.agencia_uuid:
-            raise TraspasoInvalidoError(
-                f"«{existente.nombre}» es de otra agencia. Un equipo no "
-                "cambia de agencia al cambiar de líder."
-            )
-        # NO se comprueba que al de origen le quede alguna. Se evaluó y se
-        # descartó: bloquearlo hacía imposible el relevo —el saliente tiene una
-        # sola cuadrilla, así que al entrante habría que inventarle otra, que es
-        # justo el fantasma que esto viene a evitar—. Y un líder sin cuadrillas
-        # no rompe nada: no tiene a nadie a cargo. La pantalla avisa; decide el
-        # admin. Se bloquea lo que rompe, se avisa lo que solo es raro.
-    # La cuadrilla se exige al CREAR la ficha, NUNCA al reactivarla.
-    #
-    # Crear un líder sin nada que dirigir es crear una ficha inútil, así que ahí
-    # se pide. Reactivar es otra cosa: la ficha ya existe y tiene historia.
-    #
-    # Exigirlo también al volver hacía la regla simétrica donde no debía serlo.
-    # Al apagar a un líder obligamos a traspasar sus equipos hacia fuera —eso sí
-    # protege a alguien: su gente necesita ancla—. Al reactivarlo estábamos
-    # obligando al traspaso de vuelta, que no protege a nadie: le quita el
-    # equipo a quien lleva meses dirigiéndolo, y puede dejar a ESE en cero. La
-    # regla se mordía la cola.
-    #
-    # Relajarlo es seguro porque un líder sin equipos no tiene gente, y sin
-    # gente no hay nadie huérfano: el invariante ni se entera. El estado «líder
-    # activo sin equipos» es legítimo.
-    #
-    # Lo que lo hace seguro de verdad es la regla de al lado: un equipo con
-    # gente no se puede archivar ni quedar bajo un líder apagado. Así que lo
-    # único que puede quedar suelto es un equipo VACÍO, y que alguien vuelva sin
-    # ninguno significa que su gente ya está a salvo con otro líder.
-    if ya_era is None and not nombre_cuadrilla and existente is None:
-        raise UsuarioNoHabilitableError(
-            "Dale un equipo: asígnale uno que ya exista o créale uno nuevo. "
-            "Un líder sin equipo no puede hacer nada, y crearlo es una acción "
-            "de administrador."
-        )
-
-    async with conn.transaction():
-        creado = await repo.crear(payload.usuario_uuid)
-        if nombre_cuadrilla:
-            await crepo.crear(creado.uuid, nombre_cuadrilla)
-        elif existente is not None:
-            # Traslado, no copia: la cuadrilla y su gente son las mismas, solo
-            # cambia quién las dirige. Crear una igual duplicaría integrantes.
-            #
-            # `traspasar` lleva la guarda en el WHERE, así que un None significa
-            # que el destino no sirve. Aquí no debería pasar —acabamos de
-            # encenderlo y su fila está bloqueada por el INSERT de arriba hasta
-            # el commit—, pero si pasa, la habilitación entera se revierte antes
-            # que dejar al líder encendido y sin el equipo que iba a dirigir.
-            if await crepo.traspasar(existente.uuid, creado.uuid) is None:
-                raise TraspasoInvalidoError(
-                    f"No se pudo asignarle «{existente.nombre}». Comprueba que "
-                    "sigue existiendo y que es de su misma agencia."
-                )
-        # Se relee para que `cantidad_cuadrillas` refleje la recién creada.
-        creado = await repo.obtener_por_uuid(creado.uuid)
-        assert creado is not None
-
+    creado, reactivado = await lider_service.habilitar_lider(conn, payload)
     LogAccesoRepository.registrar_en_background(
         usuario_correo=usuario.correo,
-        accion="REACTIVAR_LIDER" if ya_era and not ya_era.activo else "CREAR_LIDER",
+        accion="REACTIVAR_LIDER" if reactivado else "CREAR_LIDER",
         detalles={
             "lider_uuid": creado.uuid,
             "usuario_uuid": creado.usuario_uuid,
-            "cuadrilla_nueva": nombre_cuadrilla or None,
-            "cuadrilla_trasladada": existente.uuid if existente else None,
+            "cuadrilla_nueva": payload.cuadrilla_nombre,
+            "cuadrilla_trasladada": payload.cuadrilla_uuid,
         },
     )
     return creado
@@ -701,6 +570,19 @@ async def actualizar_persona(
     assert_gestion_lider(usuario, actual.agencia_uuid, actual.lider_uuid)
     destino = await _cuadrilla_o_404(conn, payload.cuadrilla_uuid)
     assert_gestion_lider(usuario, destino.agencia_uuid, destino.lider_uuid)
+    if actual.usuario_uuid:
+        # Su cuenta manda: si aquí se pudiera cambiar, la ficha y la cuenta
+        # dirían cosas distintas de la misma persona.
+        if payload.nombre != actual.nombre or payload.correo != actual.correo:
+            raise PersonaConCuentaError(
+                f"{actual.nombre} tiene cuenta propia: su nombre y su correo se "
+                "cambian en la gestión de usuarios."
+            )
+        if destino.agencia_uuid != actual.agencia_uuid:
+            raise PersonaConCuentaError(
+                f"{actual.nombre} tiene cuenta propia en otra agencia. Cámbiale la "
+                "agencia y el equipo en la gestión de usuarios."
+            )
 
     actualizada = await repo.actualizar(
         persona_uuid,
@@ -716,6 +598,9 @@ async def actualizar_persona(
         admite, motivo = await repo.cuadrilla_admite_gente(payload.cuadrilla_uuid)
         if not admite:
             raise CuadrillaNoAdmiteGenteError(motivo)
+        abiertos = await repo.articulos_abiertos(persona_uuid)
+        if abiertos:
+            raise PersonaConEquiposError(repo.mensaje_traslado(actual.nombre, abiertos))
         raise RecursoNoEncontradoError(f"No existe integrante con uuid {persona_uuid}")
     LogAccesoRepository.registrar_en_background(
         usuario_correo=usuario.correo,
@@ -828,6 +713,12 @@ async def desvincular_persona(
         # Mismo alcance que al solicitar: un líder no le empuja equipos a la
         # gente de otro poniendo su uuid en el payload.
         assert_gestion_lider(usuario, receptora.agencia_uuid, receptora.lider_uuid)
+        # El admin pasa el filtro de arriba en cualquier agencia.
+        if receptora.agencia_uuid != persona.agencia_uuid:
+            raise DestinoEquiposInvalidoError(
+                f"«{receptora.nombre}» es de otra agencia. Los artículos son de la "
+                "bodega que los prestó y no salen de su agencia."
+            )
         if not receptora.activo:
             raise DestinoEquiposInvalidoError(
                 f"«{receptora.nombre}» está dado de baja y no puede recibir equipos."
@@ -991,6 +882,9 @@ async def reactivar_persona(
         # El UPDATE exige que su cuadrilla pueda recibirlo: reactivar es un alta
         # más. Se relee para decir por qué no, con el mismo mensaje del alta.
         _, motivo = await repo.cuadrilla_admite_gente(persona.cuadrilla_uuid)
+        motivo = motivo or (
+            "Su cuenta ya no es Team Member: cámbiale el rol en la gestión de usuarios."
+        )
         raise CuadrillaNoAdmiteGenteError(
             f"No se puede reactivar a {persona.nombre}. {motivo}"
         )

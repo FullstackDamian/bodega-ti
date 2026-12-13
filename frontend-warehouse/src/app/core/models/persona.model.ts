@@ -1,4 +1,4 @@
-/** Integrante de una cuadrilla. No es un usuario: no inicia sesión. */
+/** Integrante de una cuadrilla. Puede tener cuenta propia (Team Member) o no. */
 export interface PersonaApi {
   uuid: string;
   cuadrilla_uuid: string;
@@ -12,6 +12,8 @@ export interface PersonaApi {
   agencia_uuid?: string | null;
   /** Equipos que tiene en la mano ahora mismo. */
   asignaciones_activas: number;
+  /** Su cuenta, si tiene. Entonces nombre y correo salen de ella. */
+  usuario_uuid?: string | null;
 }
 
 /** Modalidad de la línea. Los códigos coinciden con el catálogo del backend. */

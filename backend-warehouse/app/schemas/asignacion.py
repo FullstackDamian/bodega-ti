@@ -172,6 +172,8 @@ class PersonaResponse(BaseModel):
     # Cuántos equipos tiene en la mano ahora mismo. Lo necesita el flujo de
     # desvinculación: no se da de baja a alguien con equipos sin resolver.
     asignaciones_activas: int = 0
+    # Su cuenta, si tiene. Un integrante puede no entrar nunca a la aplicación.
+    usuario_uuid: str | None = None
 
     class Config:
         from_attributes = True

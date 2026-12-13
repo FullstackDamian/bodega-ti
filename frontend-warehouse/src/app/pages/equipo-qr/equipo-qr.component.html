@@ -127,7 +127,7 @@
             </button>
             <p class="eqr-hint">Te llevará al paso 1 de la solicitud con este equipo ya seleccionado.</p>
           } @else if (esStaff()) {
-            <p class="eqr-hint">Vista de consulta. Los colaboradores pueden solicitar desde este QR.</p>
+            <p class="eqr-hint">Vista de consulta. Los líderes pueden solicitar desde este QR.</p>
             <a
               [routerLink]="['/admin/inventario']"
               [queryParams]="{ articulo: art.uuid, agencia: art.agencia_uuid }"
@@ -137,6 +137,8 @@
             </a>
           } @else if (art.estado_nombre !== 'Disponibles') {
             <p class="eqr-hint">Este equipo no está disponible para solicitar en este momento.</p>
+          } @else if (auth.session()) {
+            <p class="eqr-hint">Está disponible. Si lo necesitas, pídeselo a tu líder.</p>
           }
         </footer>
       </article>

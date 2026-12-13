@@ -12,7 +12,7 @@
 --   lider.andes@example.com      líder con dos cuadrillas en ANDES
 --   lider2.andes@example.com     otro líder de ANDES
 --   lider.boreal@example.com     líder en BOREAL
---   colaborador.andes@example.com colaborador sin cuadrilla
+--   miembro.andes@example.com    integrante de un equipo de lider2.andes
 
 -- Se ejecuta después de 02_catalogos.sql, como script completo.
 
@@ -81,7 +81,7 @@ FROM (VALUES
     ('Valentina Ríos',      'lider.andes@example.com',       'team_leader', 'ANDES'),
     ('Matías Godoy',        'lider2.andes@example.com',      'team_leader', 'ANDES'),
     ('Elena Campos',        'lider.boreal@example.com',        'team_leader', 'BOREAL'),
-    ('Ignacio Vera',        'colaborador.andes@example.com', 'colaborador', 'ANDES')
+    ('Ignacio Vera',        'miembro.andes@example.com',     'team_member', 'ANDES')
 ) v(nombre, correo, rol, agencia)
 JOIN bodega_ti.rol r ON r.codigo = v.rol;
 
@@ -109,9 +109,16 @@ FROM (VALUES
     ('Audiovisual', 'Camila Torres', 'DEMO-004', 'camila.torres@example.com', 'Editora'),
     ('Contenidos',  'Marta Vidal',   'DEMO-005', 'marta.vidal@example.com',   'Community manager'),
     ('Contenidos',  'Tomás Araya',   'DEMO-006', 'tomas.araya@example.com',   'Redactor'),
+    ('Contenidos',  'Ignacio Vera',  'DEMO-009', 'miembro.andes@example.com', 'Asistente de contenidos'),
     ('Producción',  'Sofía Méndez',  'DEMO-007', 'sofia.mendez@example.com',  'Productora'),
     ('Producción',  'Diego Pinto',   'DEMO-008', 'diego.pinto@example.com',   'Asistente de producción')
 ) v(cuadrilla, nombre, rut, correo, cargo);
+
+-- Quien además tiene cuenta lleva su ficha unida a ella.
+UPDATE bodega_ti.persona p SET usuario_uuid = u.uuid
+FROM bodega_ti.usuario u
+JOIN bodega_ti.rol r ON r.uuid = u.rol_uuid AND r.codigo = 'team_member'
+WHERE u.correo = p.correo;
 
 -- ------------------------------------------------------------------ Inventario
 -- El estado tiene que contar lo mismo que los préstamos de más abajo: Reservado
@@ -183,8 +190,8 @@ SELECT * FROM (VALUES
     ('REQ-DEMO-004', 'lider.andes@example.com',       'bodega.andes@example.com', 'AND-CM-002', 'DEMO-004', 'devolucion_solicitada', 20, 18,   20,   NULL,      'Edición de piezas'),
     ('REQ-DEMO-005', 'lider.andes@example.com',       NULL,                      'AND-NB-004', 'DEMO-002', 'pendiente',              1, NULL, NULL, NULL,      'Equipo de apoyo'),
     ('REQ-DEMO-006', 'lider2.andes@example.com',      'bodega.andes@example.com', 'AND-MC-001', 'DEMO-006', 'aprobada',               2, NULL, NULL, NULL,      'Entrevistas'),
-    ('REQ-DEMO-007', 'colaborador.andes@example.com', 'bodega.andes@example.com', 'AND-TB-001', NULL,       'devuelta',              50, 48,   15,   35,        'Presentación a cliente'),
-    ('REQ-DEMO-008', 'colaborador.andes@example.com', 'bodega.andes@example.com', 'AND-CE-001', NULL,       'rechazada',              8, NULL, NULL, NULL,      'Pruebas de aplicación'),
+    ('REQ-DEMO-007', 'lider2.andes@example.com',      'bodega.andes@example.com', 'AND-TB-001', 'DEMO-009', 'devuelta',              50, 48,   15,   35,        'Presentación a cliente'),
+    ('REQ-DEMO-008', 'lider2.andes@example.com',      'bodega.andes@example.com', 'AND-CE-001', 'DEMO-009', 'rechazada',              8, NULL, NULL, NULL,      'Pruebas de aplicación'),
     ('REQ-DEMO-009', 'lider.boreal@example.com',        'bodega.boreal@example.com',  'BOR-NB-001', 'DEMO-007', 'entregada',              7, 6,    7,    NULL,      'Producción de temporada'),
     ('REQ-DEMO-010', 'lider.boreal@example.com',        NULL,                      'BOR-NB-002', 'DEMO-008', 'pendiente',              0, NULL, NULL, NULL,      'Montaje de video')
 ) v(referencia, solicitante, bodeguero, articulo, persona, estado, pedido, entregado, plazo, devuelto, motivo);

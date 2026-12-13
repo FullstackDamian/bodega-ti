@@ -12,6 +12,6 @@ Configuración operativa **por agencia** (plazos, límite de equipos en solicitu
 | `notificar_confirmacion_mail` | BOOL, default true | Si el usuario/cliente recibe confirmación por correo |
 | `actualizado_en` | TIMESTAMPTZ | Última actualización |
 
-**Roles:** lectura `admin` / `bodeguero` / `colaborador` (su agencia). Escritura `admin` / `bodeguero` (bodeguero solo su agencia).
+**Roles:** lectura: todos los roles (su agencia). Escritura `admin` / `bodeguero` (bodeguero solo su agencia).
 
 **Script:** `database/01_esquema.sql`

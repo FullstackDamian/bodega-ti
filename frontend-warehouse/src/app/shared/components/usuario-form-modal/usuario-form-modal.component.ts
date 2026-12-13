@@ -11,10 +11,11 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, finalize, map, of, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { CuadrillaApi } from '../../../core/models/cuadrilla.model';
 import { UsuarioApi } from '../../../core/models/usuario-admin.model';
 import { AgenciaApiService } from '../../../core/services/agencia-api.service';
-import { LiderApiService } from '../../../core/services/lider-api.service';
+import { CuadrillaApiService } from '../../../core/services/cuadrilla-api.service';
 import { RolApiService } from '../../../core/services/rol-api.service';
 import { UsuarioApiService } from '../../../core/services/usuario-api.service';
 import { esCorreoValido } from '../../../core/utils/agencia-email.utils';
@@ -29,15 +30,9 @@ interface RolFormOption {
   label: string;
 }
 
-/**
- * Rol cuyo alta implica además habilitar al usuario como líder.
- *
- * Ser líder no es el rol: es una ficha aparte. Sin ella, la cuenta entra,
- * el guard la echa de «Mi equipo» y pedir un equipo devuelve 403 — sin decir
- * qué falta. Encadenarlo aquí evita ese limbo y el segundo viaje a otra
- * pantalla.
- */
+/** Los dos roles que trabajan en un equipo. Ninguno puede existir sin él. */
 const ROL_LIDER = 'team_leader';
+const ROL_MIEMBRO = 'team_member';
 
 interface AgenciaFormOption {
   uuid: string;
@@ -59,15 +54,13 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
   private readonly usuarioApi = inject(UsuarioApiService);
   private readonly agenciaApi = inject(AgenciaApiService);
   private readonly rolApi = inject(RolApiService);
-  private readonly liderApi = inject(LiderApiService);
+  private readonly cuadrillaApi = inject(CuadrillaApiService);
 
   @Input({ transform: booleanAttribute }) open = false;
   @Input() usuario: UsuarioApi | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() usuarioCreado = new EventEmitter<UsuarioApi>();
   @Output() usuarioActualizado = new EventEmitter<UsuarioApi>();
-  /** La cuenta se creó pero el enlace como líder falló. La pantalla lo avisa. */
-  @Output() liderNoHabilitado = new EventEmitter<string>();
 
   drawerVisible = false;
   drawerOpen = false;
@@ -79,6 +72,14 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
 
   agenciasApi: AgenciaFormOption[] = [];
   rolesApi: RolFormOption[] = [];
+  private equipos: CuadrillaApi[] = [];
+  /** La cuenta que se edita, recién leída: la lista no trae siempre su equipo. */
+  private actual: UsuarioApi | null = null;
+
+  readonly origenOptions: UiSelectOption[] = [
+    { value: 'nuevo', label: 'Crear un equipo nuevo' },
+    { value: 'existente', label: 'Asignarle uno que ya existe' },
+  ];
 
   get rolOptions(): UiSelectOption[] {
     return this.rolesApi.map((r) => ({ value: r.uuid, label: r.label }));
@@ -99,22 +100,58 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
     password: '',
     activo: true,
     cuadrilla_nombre: '',
+    cuadrilla_uuid: '',
+    origen_equipo: 'nuevo',
   };
 
   get esEdicion(): boolean {
     return !!this.usuario;
   }
 
+  private get rolCodigo(): string {
+    return this.rolesApi.find((r) => r.uuid === this.form.rol_uuid)?.codigo ?? '';
+  }
+
+  /** Un líder que ya dirige cambia de equipos en «Líderes y equipos». */
+  get eligeEquipoLider(): boolean {
+    return this.rolCodigo === ROL_LIDER && !this.actual?.lider_uuid;
+  }
+
+  get eligeEquipoMiembro(): boolean {
+    return this.rolCodigo === ROL_MIEMBRO;
+  }
+
   /**
-   * El rol elegido convierte al usuario en líder, así que el formulario pide
-   * también su primera cuadrilla. Solo al crear: a un usuario que ya existe se
-   * le habilita desde Líderes y cuadrillas, donde se ve lo que ya dirige.
+   * Obligatorio siempre, salvo en dos ediciones: la de una cuenta apagada y la
+   * de un líder al que se le quitó la ficha. A esos se les puede corregir el
+   * nombre sin devolverles un equipo.
    */
-  get pideCuadrilla(): boolean {
-    if (this.esEdicion) return false;
-    return (
-      this.rolesApi.find((r) => r.uuid === this.form.rol_uuid)?.codigo === ROL_LIDER
-    );
+  private get equipoObligatorio(): boolean {
+    if (!this.esEdicion) return this.eligeEquipoLider || this.eligeEquipoMiembro;
+    if (this.eligeEquipoMiembro) return this.form.activo;
+    return this.eligeEquipoLider && this.usuario?.rol_uuid !== this.form.rol_uuid;
+  }
+
+  get equipoOpcional(): boolean {
+    return this.eligeEquipoLider && !this.equipoObligatorio;
+  }
+
+  /** Solo los de su agencia: un equipo no sale de la suya. */
+  get equipoOptions(): UiSelectOption[] {
+    if (!this.form.agencia_uuid) return [];
+    return this.equipos
+      .filter((c) => c.activa && c.agencia_uuid === this.form.agencia_uuid)
+      .map((c) => ({
+        value: c.uuid,
+        label: c.nombre,
+        subtitle: c.lider_nombre ? `Lo dirige ${c.lider_nombre}` : undefined,
+      }));
+  }
+
+  onAgenciaChange(): void {
+    if (!this.equipoOptions.some((o) => o.value === this.form.cuadrilla_uuid)) {
+      this.form.cuadrilla_uuid = '';
+    }
   }
 
   readonly passwordTemporalDefault = PASSWORD_TEMPORAL_DEFAULT;
@@ -129,6 +166,7 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
         this.closeTimer = null;
       }
       this.error = null;
+      this.actual = this.usuario;
       // Se rellena de forma SÍNCRONA, antes de mostrar nada. Antes esto vivía
       // solo dentro del callback de `cargarCatalogos`, así que entre abrir el
       // cajón y responder `rolApi.listar()` se veían los datos del usuario
@@ -219,75 +257,47 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
       return;
     }
 
-    const cuadrillaNombre = this.form.cuadrilla_nombre.trim();
-    if (this.pideCuadrilla && !cuadrillaNombre) {
-      this.error =
-        'Escribe el nombre de su primer equipo. Un líder sin equipo no puede hacer nada.';
+    const equipo = this.equipoElegido();
+    if (this.equipoObligatorio && !equipo.cuadrilla_nombre && !this.form.cuadrilla_uuid) {
+      this.error = this.eligeEquipoMiembro
+        ? 'Elige su equipo. Sin él no podría recibir artículos.'
+        : 'Dale un equipo: escribe el nombre de uno nuevo o elige uno que ya exista.';
       return;
     }
 
     this.guardando = true;
+    const datos = {
+      nombre,
+      correo,
+      rol_uuid: rol.uuid,
+      agencia_uuid: this.form.agencia_uuid,
+      ...equipo,
+    };
+    const edicion = this.usuario;
+    const peticion = edicion
+      ? this.usuarioApi.actualizar(edicion.uuid, { ...datos, activo: this.form.activo })
+      : this.usuarioApi.crear({ ...datos, password });
 
-    if (this.esEdicion && this.usuario) {
-      this.usuarioApi
-        .actualizar(this.usuario.uuid, {
-          nombre,
-          correo,
-          rol_uuid: rol.uuid,
-          agencia_uuid: this.form.agencia_uuid,
-          activo: this.form.activo,
-        })
-        .pipe(finalize(() => (this.guardando = false)))
-        .subscribe({
-          next: (actualizado) => {
-            this.usuarioActualizado.emit(actualizado);
-            this.iniciarCierre(true);
-          },
-          error: (err) => (this.error = this.parseApiError(err)),
-        });
-      return;
+    peticion.pipe(finalize(() => (this.guardando = false))).subscribe({
+      next: (guardado) => {
+        if (edicion) this.usuarioActualizado.emit(guardado);
+        else this.usuarioCreado.emit(guardado);
+        this.iniciarCierre(true);
+      },
+      error: (err) => (this.error = this.parseApiError(err)),
+    });
+  }
+
+  /** Solo lo que cambia: sin equipo en el envío, cada uno sigue donde está. */
+  private equipoElegido(): { cuadrilla_nombre?: string; cuadrilla_uuid?: string } {
+    const uuid = this.form.cuadrilla_uuid;
+    if (this.eligeEquipoMiembro) {
+      return uuid && uuid !== this.actual?.cuadrilla_uuid ? { cuadrilla_uuid: uuid } : {};
     }
-
-    this.usuarioApi
-      .crear({
-        nombre,
-        correo,
-        password,
-        rol_uuid: rol.uuid,
-        agencia_uuid: this.form.agencia_uuid,
-      })
-      .pipe(
-        // Si es líder, se encadena habilitarlo con su cuadrilla. El backend crea
-        // ficha y cuadrilla en una transacción, así que ese paso no se queda a
-        // medias; lo que sí puede fallar es el enlace entre los dos, y por eso
-        // el `catchError` avisa en vez de tragárselo: la cuenta ya existe y hay
-        // que decirle al admin que le falta habilitarla.
-        switchMap((creado) => {
-          if (!this.pideCuadrilla) return of({ creado, aviso: null as string | null });
-          return this.liderApi
-            .crear({ usuario_uuid: creado.uuid, cuadrilla_nombre: cuadrillaNombre })
-            .pipe(
-              map(() => ({ creado, aviso: null as string | null })),
-              catchError((err) =>
-                of({
-                  creado,
-                  aviso:
-                    `La cuenta de ${creado.nombre} se creó, pero no se pudo habilitarla ` +
-                    `como líder: ${this.parseApiError(err)} Hazlo desde Líderes y equipos.`,
-                }),
-              ),
-            );
-        }),
-        finalize(() => (this.guardando = false)),
-      )
-      .subscribe({
-        next: ({ creado, aviso }) => {
-          this.usuarioCreado.emit(creado);
-          if (aviso) this.liderNoHabilitado.emit(aviso);
-          this.iniciarCierre(true);
-        },
-        error: (err) => (this.error = this.parseApiError(err)),
-      });
+    if (!this.eligeEquipoLider) return {};
+    if (this.form.origen_equipo === 'existente') return uuid ? { cuadrilla_uuid: uuid } : {};
+    const nombre = this.form.cuadrilla_nombre.trim();
+    return nombre ? { cuadrilla_nombre: nombre } : {};
   }
 
   private cargarCatalogos(onReady?: () => void): void {
@@ -312,6 +322,26 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
         },
       });
     }
+
+    // Los equipos se releen siempre: cambian en otra sección de esta pantalla.
+    pendientes += 1;
+    const editado = this.usuario;
+    forkJoin({
+      equipos: this.cuadrillaApi.listar({ soloActivas: true }),
+      cuenta: editado ? this.usuarioApi.obtener(editado.uuid) : of(null),
+    })
+      .pipe(
+        catchError((err) => {
+          this.error = this.parseApiError(err);
+          return of({ equipos: [] as CuadrillaApi[], cuenta: null });
+        }),
+      )
+      .subscribe(({ equipos, cuenta }) => {
+        if (this.usuario !== editado) return;
+        this.equipos = equipos;
+        this.actual = cuenta;
+        listo();
+      });
 
     pendientes += 1;
     this.rolApi.listar().subscribe({
@@ -347,6 +377,8 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
       password: '',
       activo: usuario.activo,
       cuadrilla_nombre: '',
+      cuadrilla_uuid: this.actual?.cuadrilla_uuid ?? '',
+      origen_equipo: 'nuevo',
     };
   }
 
@@ -359,6 +391,8 @@ export class UsuarioFormModalComponent implements OnChanges, OnDestroy {
       password: PASSWORD_TEMPORAL_DEFAULT,
       activo: true,
       cuadrilla_nombre: '',
+      cuadrilla_uuid: '',
+      origen_equipo: 'nuevo',
     };
   }
 

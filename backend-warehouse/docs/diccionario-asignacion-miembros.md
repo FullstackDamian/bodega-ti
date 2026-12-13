@@ -68,8 +68,8 @@ Grupo de personas a cargo de un líder. Un líder puede tener varias.
 
 ## `bodega_ti.persona`
 
-Ficha del miembro de una cuadrilla. **No es un usuario**: no tiene credenciales
-ni accede al sistema.
+Ficha del miembro de una cuadrilla. No hace falta que tenga cuenta; si la
+tiene, es una Team Member y `usuario_uuid` las une.
 
 | Columna | Tipo | Descripción |
 |---------|------|-------------|
@@ -87,6 +87,11 @@ ni accede al sistema.
 - La agencia se deriva por `cuadrilla → lider → usuario`. No se guarda aquí.
 - Una persona pertenece a **una sola** cuadrilla. Si el negocio necesitara varias,
   hace falta tabla puente (decidir antes de cargar datos).
+- `usuario_uuid` (UNIQUE, FK → `usuario`): la cuenta Team Member de esa persona.
+  Nulo si no entra a la aplicación. Con cuenta, nombre y correo salen de ella.
+- Índice `ux_persona_correo_activa`: un correo solo puede estar en una ficha
+  activa, es decir, en un equipo a la vez.
+- Con artículos sin cerrar se cambia de cuadrilla, pero no de agencia.
 - Índice `ux_persona_rut` parcial (`WHERE rut IS NOT NULL`): permite fichas sin
   RUT sin bloquear el alta.
 

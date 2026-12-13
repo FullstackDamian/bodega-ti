@@ -2,6 +2,7 @@ import asyncpg
 from fastapi import APIRouter, Depends
 
 from app.api.deps import require_role
+from app.core.catalogo import ROLES_TODOS
 from app.db.db_manager import get_connection
 from app.repositories.estado_inicial_articulo_repository import (
     EstadoInicialArticuloRepository,
@@ -11,7 +12,7 @@ from app.schemas.usuario import UsuarioEnSesion
 
 router = APIRouter(prefix="/estados-iniciales", tags=["estados-iniciales"])
 
-_ROLES_LECTURA = ("admin", "bodeguero", "colaborador")
+_ROLES_LECTURA = ROLES_TODOS
 
 
 @router.get("", response_model=list[EstadoInicialArticuloResponse])

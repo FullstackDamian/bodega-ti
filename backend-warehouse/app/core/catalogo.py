@@ -11,9 +11,18 @@ import unicodedata
 
 CODIGO_ADMIN = "admin"
 CODIGO_BODEGUERO = "bodeguero"
-CODIGO_COLABORADOR = "colaborador"
+CODIGO_TEAM_LEADER = "team_leader"
+CODIGO_TEAM_MEMBER = "team_member"
 
 CODIGOS_BODEGA = frozenset({CODIGO_ADMIN, CODIGO_BODEGUERO})
+
+# Los cuatro roles que existen. `rol.codigo` lleva un CHECK con esta lista.
+ROLES_TODOS = (
+    CODIGO_ADMIN,
+    CODIGO_BODEGUERO,
+    CODIGO_TEAM_LEADER,
+    CODIGO_TEAM_MEMBER,
+)
 
 # Quién no puede tener una ficha de líder. Bodega evalúa y entrega, y un admin
 # administra el sistema: ninguno de los dos recibe equipos ni dirige gente.
@@ -44,11 +53,10 @@ _ALIAS_ROL = {
     "admin": CODIGO_ADMIN,
     "administrador": CODIGO_ADMIN,
     "bodeguero": CODIGO_BODEGUERO,
-    "colaborador": CODIGO_COLABORADOR,
-    "team leader": "team_leader",
-    "team_leader": "team_leader",
-    "team member": "team_member",
-    "team_member": "team_member",
+    "team leader": CODIGO_TEAM_LEADER,
+    "team_leader": CODIGO_TEAM_LEADER,
+    "team member": CODIGO_TEAM_MEMBER,
+    "team_member": CODIGO_TEAM_MEMBER,
 }
 
 _ALIAS_ESTADO = {
@@ -92,10 +100,5 @@ def es_bodega(codigo: str | None) -> bool:
 
 
 def rol_permitido(codigo: str | None, permitidos: tuple[str, ...]) -> bool:
-    """`colaborador` en la lista = cualquier rol de catálogo que no sea bodega/admin."""
-    actual = codigo or ""
-    if actual in permitidos:
-        return True
-    if CODIGO_COLABORADOR in permitidos and actual not in CODIGOS_BODEGA:
-        return True
-    return False
+    """Solo pasa quien está en la lista: un rol desconocido no entra a nada."""
+    return (codigo or "") in permitidos

@@ -2,6 +2,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import agencia_lectura_efectiva, assert_agencia_propia, require_role
+from app.core.catalogo import ROLES_TODOS
 from app.core.exceptions import RecursoNoEncontradoError
 from app.db.db_manager import get_connection
 from app.repositories.categoria_repository import CategoriaRepository
@@ -11,7 +12,7 @@ from app.schemas.usuario import UsuarioEnSesion
 
 router = APIRouter(prefix="/categorias", tags=["categorias"])
 
-_ROLES_LECTURA = ("admin", "bodeguero", "colaborador")
+_ROLES_LECTURA = ROLES_TODOS
 
 
 @router.get("", response_model=list[CategoriaResponse])

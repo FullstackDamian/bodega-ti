@@ -13,7 +13,7 @@ import {
 } from '../../core/utils/articulo-qr.utils';
 import { EstadoCatalogoService } from '../../core/services/estado-catalogo.service';
 import { BadgeEstadoView } from '../../core/utils/estado-colores.utils';
-import { esCodigoBodega, esCodigoDisponible, codigoDeEstado } from '../../core/utils/catalogo.utils';
+import { esCodigoDisponible, codigoDeEstado } from '../../core/utils/catalogo.utils';
 import { clearAuthReturnUrl, saveAuthReturnUrl } from '../../core/utils/auth-return-url.utils';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
@@ -58,8 +58,7 @@ export class EquipoQrComponent implements OnInit {
   readonly nombresIncluidos = signal<Record<string, string>>({});
 
   readonly puedeSolicitar = computed(() => {
-    const session = this.auth.session();
-    if (!session || esCodigoBodega(session.backendRole)) return false;
+    if (!this.auth.esLider()) return false;
     const art = this.articulo();
     return !!art && esCodigoDisponible(codigoDeEstado(art));
   });

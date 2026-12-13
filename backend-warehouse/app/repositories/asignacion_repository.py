@@ -11,7 +11,8 @@ import json
 
 import asyncpg
 
-from app.core.exceptions import RutDuplicadoError
+from app.core.catalogo import CODIGO_TEAM_MEMBER
+from app.core.exceptions import CorreoIntegranteDuplicadoError, RutDuplicadoError
 from app.repositories.base import BaseRepository
 from app.repositories.solicitud_repository import SolicitudRepository
 from app.schemas.articulo import uuids_de_incluidos
@@ -38,6 +39,8 @@ def _traducir_choque_de_persona(exc: asyncpg.UniqueViolationError) -> None:
     """
     if (exc.constraint_name or "") == "ux_persona_rut":
         raise RutDuplicadoError()
+    if (exc.constraint_name or "") == "ux_persona_correo_activa":
+        raise CorreoIntegranteDuplicadoError()
 
 
 class TipoAsignacionRepository(BaseRepository):
@@ -400,6 +403,7 @@ class CuadrillaRepository(BaseRepository):
 class PersonaRepository(BaseRepository):
     _SELECT = """
         p.uuid, p.cuadrilla_uuid, p.nombre, p.rut, p.correo, p.cargo, p.activo,
+        p.usuario_uuid,
         c.nombre AS cuadrilla_nombre, c.lider_uuid, u.agencia_uuid,
         (SELECT COUNT(*) FROM {schema}.asignacion a
           WHERE a.persona_uuid = p.uuid
@@ -424,6 +428,97 @@ class PersonaRepository(BaseRepository):
     # recibido —la custodia se cerró al pedir la devolución—.
     ESTADOS_EN_CAMINO = ("pendiente", "aprobada")
     ESTADOS_SIN_CERRAR = ("pendiente", "aprobada", "devolucion_solicitada")
+
+    def _abiertos(self, persona: str, estados: str) -> str:
+        """Subconsulta: artículos que la persona tiene o que van hacia ella.
+
+        Cuatro orígenes: lo que tiene en la mano, lo pedido a su nombre, lo que
+        recibiría al completarse una renovación y los traspasos sin resolver.
+        """
+        return f"""
+            SELECT art.codigo
+            FROM {self.SCHEMA}.solicitud_detalle sd
+            JOIN {self.SCHEMA}.articulo art ON art.uuid = sd.articulo_uuid
+            JOIN {self.SCHEMA}.estado_solicitud es ON es.uuid = sd.estado_uuid
+            WHERE (sd.persona_uuid = {persona} AND es.nombre = ANY({estados}::text[]))
+               OR (sd.reasignar_a_persona_uuid = {persona}
+                   AND es.nombre IN ('pendiente', 'aprobada'))
+               OR EXISTS (
+                   SELECT 1 FROM {self.SCHEMA}.asignacion a
+                   WHERE a.solicitud_detalle_uuid = sd.uuid
+                     AND a.persona_uuid = {persona}
+                     AND a.fecha_retorno_lider IS NULL)
+               OR EXISTS (
+                   SELECT 1 FROM {self.SCHEMA}.reasignacion r
+                   WHERE r.solicitud_detalle_uuid = sd.uuid
+                     AND r.persona_destino_uuid = {persona}
+                     AND r.fecha_aprobacion IS NULL AND r.fecha_rechazo IS NULL)
+        """
+
+    async def articulos_abiertos(self, persona_uuid: str) -> list[str]:
+        """Los códigos, para el mensaje. La regla la impone el WHERE."""
+        filas = await self.conn.fetch(
+            self._abiertos("$1::uuid", "$2") + " ORDER BY art.codigo",
+            persona_uuid,
+            list(self.ESTADOS_SIN_CERRAR),
+        )
+        return [f["codigo"] for f in filas]
+
+    @staticmethod
+    def mensaje_traslado(nombre: str, abiertos: list[str]) -> str:
+        return (
+            f"{nombre} tiene artículos sin cerrar: {', '.join(abiertos)}. Son de la "
+            "bodega de su agencia actual, así que no puede cambiar de agencia con "
+            "ellos. Resuélvelos antes."
+        )
+
+    async def obtener_por_usuario(self, usuario_uuid: str) -> PersonaResponse | None:
+        """La ficha de una cuenta, esté activa o no. Hay una como mucho."""
+        row = await self.conn.fetchrow(
+            f"SELECT {self._select()} {self._from()} WHERE p.usuario_uuid = $1",
+            usuario_uuid,
+        )
+        return PersonaResponse(**self._to_dict(row)) if row else None
+
+    async def obtener_sin_cuenta_por_correo(self, correo: str) -> PersonaResponse | None:
+        """Integrante activo con ese correo que todavía no tiene cuenta."""
+        row = await self.conn.fetchrow(
+            f"""
+            SELECT {self._select()} {self._from()}
+            WHERE p.activo AND p.usuario_uuid IS NULL
+              AND lower(btrim(p.correo)) = lower(btrim($1))
+            """,
+            correo,
+        )
+        return PersonaResponse(**self._to_dict(row)) if row else None
+
+    async def vincular_cuenta(self, persona_uuid: str, usuario_uuid: str) -> None:
+        await self.conn.execute(
+            f"""
+            UPDATE {self.SCHEMA}.persona SET usuario_uuid = $2
+            WHERE uuid = $1 AND usuario_uuid IS NULL
+            """,
+            persona_uuid,
+            usuario_uuid,
+        )
+
+    async def copiar_datos_de_cuenta(
+        self, usuario_uuid: str, nombre: str, correo: str
+    ) -> None:
+        """La ficha repite el nombre y el correo de su cuenta, no otros."""
+        try:
+            await self.conn.execute(
+                f"""
+                UPDATE {self.SCHEMA}.persona SET nombre = $2, correo = $3
+                WHERE usuario_uuid = $1
+                """,
+                usuario_uuid,
+                nombre,
+                correo,
+            )
+        except asyncpg.UniqueViolationError as exc:
+            _traducir_choque_de_persona(exc)
+            raise
 
     async def lineas_en_camino(
         self, persona_uuid: str, estados: tuple[str, ...] | None = None
@@ -546,6 +641,7 @@ class PersonaRepository(BaseRepository):
         rut: str | None,
         correo: str | None,
         cargo: str | None,
+        usuario_uuid: str | None = None,
     ) -> PersonaResponse | None:
         """Alta de integrante. Devuelve None si la cuadrilla no admite gente.
 
@@ -562,8 +658,8 @@ class PersonaRepository(BaseRepository):
             uuid_nuevo = await self.conn.fetchval(
                 f"""
                 INSERT INTO {self.SCHEMA}.persona
-                    (cuadrilla_uuid, nombre, rut, correo, cargo)
-                SELECT $1, $2, $3, $4, $5
+                    (cuadrilla_uuid, nombre, rut, correo, cargo, usuario_uuid)
+                SELECT $1, $2, $3, $4, $5, $6
                 WHERE EXISTS (
                     SELECT 1
                     FROM {self.SCHEMA}.cuadrilla c
@@ -577,6 +673,7 @@ class PersonaRepository(BaseRepository):
                 rut,
                 correo,
                 cargo,
+                usuario_uuid,
             )
         except asyncpg.UniqueViolationError as exc:
             _traducir_choque_de_persona(exc)
@@ -631,6 +728,10 @@ class PersonaRepository(BaseRepository):
         # la guarda a la permanencia impedía hasta corregirle el nombre a quien
         # estuviera en una cuadrilla archivada — que es un estado alcanzable a
         # propósito. La guarda protege el traslado, no la edición.
+        #
+        # Y a OTRA AGENCIA solo se va con las manos vacías: lo que tiene es de
+        # la bodega que se lo prestó, y moverle con ello lo sacaría de su
+        # alcance. Cuenta también lo que viene de camino hacia esa persona.
         try:
             resultado = await self.conn.execute(
                 f"""
@@ -643,6 +744,14 @@ class PersonaRepository(BaseRepository):
                       JOIN {self.SCHEMA}.lider l ON l.uuid = c.lider_uuid
                       WHERE c.uuid = $2 AND c.activa AND l.activo
                   ))
+                  AND (
+                      (SELECT COUNT(DISTINCT COALESCE(u.agencia_uuid::text, ''))
+                       FROM {self.SCHEMA}.cuadrilla c
+                       JOIN {self.SCHEMA}.lider l ON l.uuid = c.lider_uuid
+                       JOIN {self.SCHEMA}.usuario u ON u.uuid = l.usuario_uuid
+                       WHERE c.uuid IN ($2, p.cuadrilla_uuid)) <= 1
+                      OR NOT EXISTS ({self._abiertos("p.uuid", "$7")})
+                  )
                 """,
                 persona_uuid,
                 cuadrilla_uuid,
@@ -650,6 +759,7 @@ class PersonaRepository(BaseRepository):
                 rut,
                 correo,
                 cargo,
+                list(self.ESTADOS_SIN_CERRAR),
             )
         except asyncpg.UniqueViolationError as exc:
             _traducir_choque_de_persona(exc)
@@ -730,19 +840,31 @@ class PersonaRepository(BaseRepository):
         cuadrilla se archivó o su líder se apagó mientras estaba de baja,
         volvería a una cuadrilla que nadie puede gestionar.
         """
-        resultado = await self.conn.execute(
-            f"""
-            UPDATE {self.SCHEMA}.persona p SET activo = TRUE
-            WHERE p.uuid = $1
-              AND EXISTS (
-                  SELECT 1
-                  FROM {self.SCHEMA}.cuadrilla c
-                  JOIN {self.SCHEMA}.lider l ON l.uuid = c.lider_uuid
-                  WHERE c.uuid = p.cuadrilla_uuid AND c.activa AND l.activo
-              )
-            """,
-            persona_uuid,
-        )
+        try:
+            resultado = await self.conn.execute(
+                f"""
+                UPDATE {self.SCHEMA}.persona p SET activo = TRUE
+                WHERE p.uuid = $1
+                  -- Si su cuenta cambió de rol, ya no es integrante de nada.
+                  AND (p.usuario_uuid IS NULL OR EXISTS (
+                      SELECT 1
+                      FROM {self.SCHEMA}.usuario u
+                      JOIN {self.SCHEMA}.rol r ON r.uuid = u.rol_uuid
+                      WHERE u.uuid = p.usuario_uuid AND r.codigo = $2
+                  ))
+                  AND EXISTS (
+                      SELECT 1
+                      FROM {self.SCHEMA}.cuadrilla c
+                      JOIN {self.SCHEMA}.lider l ON l.uuid = c.lider_uuid
+                      WHERE c.uuid = p.cuadrilla_uuid AND c.activa AND l.activo
+                  )
+                """,
+                persona_uuid,
+                CODIGO_TEAM_MEMBER,
+            )
+        except asyncpg.UniqueViolationError as exc:
+            _traducir_choque_de_persona(exc)
+            raise
         return int(resultado.split()[-1]) == 1
 
 

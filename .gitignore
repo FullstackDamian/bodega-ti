@@ -46,6 +46,7 @@ dumps/
 # Los unicos SQL del proyecto son los que crean la base.
 *.sql
 !/backend-warehouse/database/*.sql
+!/backend-warehouse/database/actualizaciones/*.sql
 
 # Documentos y ficheros subidos o generados por la aplicacion
 *.pdf

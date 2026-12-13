@@ -595,7 +595,8 @@ textarea.cfg-input {
   }
 
   &--bodeguero,
-  &--colaborador {
+  &--team_leader,
+  &--team_member {
     background: var(--dash-stat-bg);
     color: var(--dash-text-muted);
   }

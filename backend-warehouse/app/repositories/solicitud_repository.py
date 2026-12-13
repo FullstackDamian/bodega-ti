@@ -424,7 +424,7 @@ class SolicitudRepository(BaseRepository):
         fecha_extension_solicitada: date,
         motivo_extension: str | None,
     ) -> bool:
-        """Colaborador pide prórroga. No calcula dias_prorroga ni pisa la prevista guardada."""
+        """El líder pide prórroga. No calcula dias_prorroga ni pisa la prevista guardada."""
         resultado = await self.conn.execute(
             f"""
             UPDATE {self.SCHEMA}.solicitud_detalle sd
@@ -521,7 +521,7 @@ class SolicitudRepository(BaseRepository):
         motivo_devolucion: str,
         comentarios_devolucion: str | None,
     ) -> bool:
-        """Colaborador avisa devolución: estado + motivo/comentarios (fotos solo en disco)."""
+        """El líder avisa devolución: estado + motivo/comentarios (fotos solo en disco)."""
         resultado = await self.conn.execute(
             f"""
             UPDATE {self.SCHEMA}.solicitud_detalle sd
