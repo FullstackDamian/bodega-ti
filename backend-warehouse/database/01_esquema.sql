@@ -88,7 +88,8 @@ CREATE TABLE bodega_ti.rol (
     descripcion text,
     codigo text NOT NULL,
     CONSTRAINT rol_pkey PRIMARY KEY (uuid),
-    CONSTRAINT rol_nombre_key UNIQUE (nombre)
+    CONSTRAINT rol_nombre_key UNIQUE (nombre),
+    CONSTRAINT ck_rol_codigo CHECK (codigo IN ('admin', 'bodeguero', 'team_leader', 'team_member'))
 );
 
 CREATE TABLE bodega_ti.usuario (
@@ -207,7 +208,10 @@ CREATE TABLE bodega_ti.persona (
     cargo character varying(120),
     activo boolean DEFAULT true NOT NULL,
     fecha_creacion timestamp with time zone DEFAULT now() NOT NULL,
+    usuario_uuid uuid,
     CONSTRAINT persona_pkey PRIMARY KEY (uuid),
+    CONSTRAINT persona_usuario_uuid_key UNIQUE (usuario_uuid),
+    CONSTRAINT persona_usuario_uuid_fkey FOREIGN KEY (usuario_uuid) REFERENCES bodega_ti.usuario(uuid) ON DELETE RESTRICT,
     CONSTRAINT persona_cuadrilla_uuid_fkey FOREIGN KEY (cuadrilla_uuid) REFERENCES bodega_ti.cuadrilla(uuid) ON DELETE RESTRICT
 );
 
@@ -434,6 +438,7 @@ CREATE INDEX ix_solicitud_detalle_reasignar_persona ON bodega_ti.solicitud_detal
 CREATE INDEX ix_solicitud_detalle_reemplaza ON bodega_ti.solicitud_detalle (reemplaza_asignacion_uuid) WHERE (reemplaza_asignacion_uuid IS NOT NULL);
 CREATE UNIQUE INDEX rol_codigo_key ON bodega_ti.rol (codigo);
 CREATE UNIQUE INDEX ux_asignacion_activa ON bodega_ti.asignacion (solicitud_detalle_uuid) WHERE (fecha_retorno_lider IS NULL);
+CREATE UNIQUE INDEX ux_persona_correo_activa ON bodega_ti.persona (lower(btrim(correo))) WHERE (activo AND (correo IS NOT NULL));
 CREATE UNIQUE INDEX ux_persona_rut ON bodega_ti.persona (rut) WHERE (rut IS NOT NULL);
 CREATE UNIQUE INDEX ux_reasignacion_asignacion_origen ON bodega_ti.reasignacion (asignacion_origen_uuid);
 CREATE UNIQUE INDEX ux_reasignacion_pendiente_por_linea ON bodega_ti.reasignacion (solicitud_detalle_uuid) WHERE ((fecha_aprobacion IS NULL) AND (fecha_rechazo IS NULL));

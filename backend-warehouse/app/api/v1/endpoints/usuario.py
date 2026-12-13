@@ -2,10 +2,8 @@ import asyncpg
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import require_role
-from app.core.exceptions import LiderConCuadrillasError, RecursoNoEncontradoError
 from app.db.db_manager import get_connection
 from app.repositories.log_acceso_repository import LogAccesoRepository
-from app.repositories.usuario_repository import UsuarioRepository
 from app.schemas.usuario import (
     UsuarioCreate,
     UsuarioEnSesion,
@@ -58,19 +56,6 @@ async def actualizar_usuario(
     usuario: UsuarioEnSesion = Depends(require_role("admin")),
 ):
     actualizado = await usuario_service.actualizar_usuario(conn, usuario_uuid, payload)
-    if actualizado is None:
-        # El UPDATE lleva tres condiciones —no dejar gente sin líder al apagar
-        # la cuenta, al cambiar de agencia, ni al cambiar el rol—, así que un
-        # None puede ser cualquiera de ellas y no que el usuario no exista.
-        motivo = await UsuarioRepository(conn).motivo_no_actualizable(
-            usuario_uuid=usuario_uuid,
-            rol_uuid=payload.rol_uuid,
-            agencia_uuid=payload.agencia_uuid,
-            activo=payload.activo,
-        )
-        if motivo:
-            raise LiderConCuadrillasError(f"{payload.nombre}: {motivo}")
-        raise RecursoNoEncontradoError(f"No existe usuario con uuid {usuario_uuid}")
     LogAccesoRepository.registrar_en_background(
         usuario_correo=usuario.correo,
         accion="ACTUALIZAR_USUARIO",

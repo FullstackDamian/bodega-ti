@@ -13,6 +13,10 @@ export class UsuarioApiService {
     return this.http.get<UsuarioApi[]>(this.baseUrl, { withCredentials: true });
   }
 
+  obtener(uuid: string): Observable<UsuarioApi> {
+    return this.http.get<UsuarioApi>(`${this.baseUrl}/${uuid}`, { withCredentials: true });
+  }
+
   crear(payload: UsuarioCreatePayload): Observable<UsuarioApi> {
     return this.http.post<UsuarioApi>(this.baseUrl, payload, { withCredentials: true });
   }

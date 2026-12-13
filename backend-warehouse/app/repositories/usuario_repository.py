@@ -1,4 +1,4 @@
-from app.core.catalogo import CODIGOS_QUE_NO_POSEEN
+from app.core.catalogo import CODIGO_TEAM_LEADER
 from app.repositories.base import BaseRepository
 from app.schemas.usuario import UsuarioConHash, UsuarioResponse
 
@@ -23,9 +23,16 @@ class UsuarioRepository(BaseRepository):
         return f"""
             SELECT u.uuid, u.nombre, u.correo, r.nombre AS rol_nombre,
                    r.codigo AS rol_codigo, r.uuid AS rol_uuid,
-                   u.agencia_uuid, u.bodega_uuid, u.activo
+                   u.agencia_uuid, u.bodega_uuid, u.activo,
+                   l.uuid AS lider_uuid,
+                   c.uuid AS cuadrilla_uuid, c.nombre AS cuadrilla_nombre
             FROM {self.SCHEMA}.usuario u
             JOIN {self.SCHEMA}.rol r ON r.uuid = u.rol_uuid
+            LEFT JOIN {self.SCHEMA}.lider l
+                   ON l.usuario_uuid = u.uuid AND l.activo
+            LEFT JOIN {self.SCHEMA}.persona p
+                   ON p.usuario_uuid = u.uuid AND p.activo
+            LEFT JOIN {self.SCHEMA}.cuadrilla c ON c.uuid = p.cuadrilla_uuid
         """
 
     async def listar(self, agencia_uuid: str | None = None) -> list[UsuarioResponse]:
@@ -108,9 +115,9 @@ class UsuarioRepository(BaseRepository):
           integrantes y los equipos que tienen, fuera de la agencia donde bodega
           los prestó. `traspasar_cuadrilla` lo prohíbe con un mensaje explícito;
           por aquí pasaba en silencio.
-        - **Cambiarle el rol a admin o bodeguero.** `crear_lider` prohíbe lo
-          contrario —hacer líder a un admin— y esta era la vuelta por detrás:
-          un «admin» con cuadrilla, integrantes y equipos colgando.
+        - **Cambiarle el rol a cualquier otro.** `habilitar_lider` solo admite
+          Team Leader, y esta era la vuelta por detrás: un «admin» o un «Team
+          Member» con cuadrilla, integrantes y equipos colgando.
 
         Las dos primeras solo actúan sobre el cambio (`$6 OR ...`,
         `$5 IS NOT DISTINCT FROM ...`): renombrar o corregir el correo de un
@@ -184,7 +191,7 @@ class UsuarioRepository(BaseRepository):
                   ficha.es_lider
                   AND EXISTS (
                       SELECT 1 FROM {self.SCHEMA}.rol r
-                      WHERE r.uuid = $4 AND r.codigo = ANY($7::text[])
+                      WHERE r.uuid = $4 AND r.codigo <> $7
                   )
               )
             RETURNING u.uuid
@@ -195,7 +202,7 @@ class UsuarioRepository(BaseRepository):
             rol_uuid,
             agencia_uuid,
             activo,
-            list(CODIGOS_QUE_NO_POSEEN),
+            CODIGO_TEAM_LEADER,
         )
         if row is None:
             return None
@@ -225,23 +232,23 @@ class UsuarioRepository(BaseRepository):
                 ) AS es_lider,
                 EXISTS (
                     SELECT 1 FROM {self.SCHEMA}.rol r
-                    WHERE r.uuid = $2 AND r.codigo = ANY($3::text[])
-                ) AS rol_sin_equipos
+                    WHERE r.uuid = $2 AND r.codigo <> $3
+                ) AS deja_de_ser_lider
             FROM {self.SCHEMA}.usuario u
             WHERE u.uuid = $1
             """,
             usuario_uuid,
             rol_uuid,
-            list(CODIGOS_QUE_NO_POSEEN),
+            CODIGO_TEAM_LEADER,
         )
         if row is None:
             return None
 
-        if row["es_lider"] and row["rol_sin_equipos"]:
+        if row["es_lider"] and row["deja_de_ser_lider"]:
             return (
-                "Este usuario dirige un equipo, y ni un administrador ni un "
-                "bodeguero pueden dirigir equipos. Quítale primero la ficha de "
-                "líder desde «Líderes y equipos», y después cámbiale el rol."
+                "Este usuario es líder, y solo un Team Leader puede dirigir "
+                "equipos. Quítale primero la ficha de líder desde «Líderes y "
+                "equipos», y después cámbiale el rol."
             )
 
         bloquean = await self.cuadrillas_que_bloquean_baja(usuario_uuid)

@@ -64,6 +64,7 @@
               <span class="usr-form__label">Agencia</span>
               <app-ui-select
                 [(ngModel)]="form.agencia_uuid"
+                (ngModelChange)="onAgenciaChange()"
                 name="usrAgencia"
                 [options]="agenciaOptions"
                 placeholder="Seleccionar…"
@@ -71,21 +72,56 @@
               />
             </label>
 
-            @if (pideCuadrilla) {
+            @if (eligeEquipoLider) {
               <label class="usr-form__field usr-form__field--full">
-                <span class="usr-form__label">Nombre de su primer equipo</span>
-                <input
-                  class="usr-form__input"
-                  type="text"
-                  name="usrCuadrilla"
-                  maxlength="120"
-                  placeholder="Ej. Equipo Norte"
-                  [(ngModel)]="form.cuadrilla_nombre"
+                <span class="usr-form__label">Equipo que va a dirigir{{ equipoOpcional ? ' (opcional)' : '' }}</span>
+                <app-ui-select
+                  [(ngModel)]="form.origen_equipo"
+                  name="usrOrigenEquipo"
+                  [options]="origenOptions"
+                  ariaLabel="Equipo que va a dirigir"
                 />
-                <span class="usr-form__hint">
-                  Un jefe de equipo necesita a quién dirigir. Se crea junto con la
-                  cuenta y podrás cambiarle el nombre después.
-                </span>
+              </label>
+              @if (form.origen_equipo === 'nuevo') {
+                <label class="usr-form__field usr-form__field--full">
+                  <span class="usr-form__label">Nombre del equipo</span>
+                  <input
+                    class="usr-form__input"
+                    type="text"
+                    name="usrCuadrilla"
+                    maxlength="120"
+                    placeholder="Ej. Equipo Norte"
+                    [(ngModel)]="form.cuadrilla_nombre"
+                  />
+                </label>
+              }
+            }
+
+            @if (eligeEquipoMiembro || (eligeEquipoLider && form.origen_equipo === 'existente')) {
+              <label class="usr-form__field usr-form__field--full">
+                <span class="usr-form__label">Equipo</span>
+                @if (!form.agencia_uuid) {
+                  <span class="usr-form__hint">Elige primero la agencia.</span>
+                } @else if (equipoOptions.length) {
+                  <app-ui-select
+                    [(ngModel)]="form.cuadrilla_uuid"
+                    name="usrEquipo"
+                    [options]="equipoOptions"
+                    placeholder="Seleccionar…"
+                    ariaLabel="Equipo"
+                  />
+                  <span class="usr-form__hint">
+                    @if (eligeEquipoMiembro) {
+                      Su líder pide los artículos y bodega se los entrega a su nombre.
+                    } @else {
+                      Deja de dirigirlo su líder actual. La gente y sus artículos siguen igual.
+                    }
+                  </span>
+                } @else {
+                  <span class="usr-form__hint">
+                    Esta agencia no tiene equipos. Crea primero un Team Leader con el suyo.
+                  </span>
+                }
               </label>
             }
 

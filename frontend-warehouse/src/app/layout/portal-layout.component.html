@@ -19,12 +19,14 @@
         </svg>
         Existencias
       </a>
+      @if (auth.esLider()) {
       <a routerLink="/portal/solicitud" routerLinkActive="is-active" class="bodega-topbar__tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
           <path stroke-linecap="round" d="M12 5v14M5 12h14" />
         </svg>
         Solicitar
       </a>
+      }
       <a routerLink="/portal/movimientos" routerLinkActive="is-active" class="bodega-topbar__tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
           <path stroke-linecap="round" d="M7 17l5-5 5 5M7 7l5 5 5-5" />

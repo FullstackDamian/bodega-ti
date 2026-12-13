@@ -117,7 +117,14 @@ export class AvisosVivosService implements OnDestroy {
     }
     this.socket = s;
 
+    // Los eventos de un socket llegan tarde: el cierre del anterior puede
+    // aparecer con el nuevo ya abierto. Si se atendiera, se daría por caído el
+    // nuevo y se abriría otro más, que ya nadie cerraría al salir. Por eso cada
+    // socket solo habla mientras siga siendo el vigente.
+    const vigente = () => this.socket === s;
+
     s.onopen = () => {
+      if (!vigente()) return;
       this.intento = 0;
       this.zone.run(() => this.conectado.set(true));
       // Al abrir se consulta una vez: entre que se cayó y volvió pudo pasar
@@ -127,6 +134,7 @@ export class AvisosVivosService implements OnDestroy {
     };
 
     s.onmessage = () => {
+      if (!vigente()) return;
       // Da igual qué diga: el mensaje no lleva datos, solo avisa de que hay
       // algo nuevo. Quien sabe qué pedir es cada campana.
       this.zone.run(() => this.avisarATodos());
@@ -138,6 +146,7 @@ export class AvisosVivosService implements OnDestroy {
     };
 
     s.onclose = (evento) => {
+      if (!vigente()) return;
       this.socket = null;
       this.zone.run(() => this.conectado.set(false));
       if (!this.queremosEstarConectados) return;

@@ -10,10 +10,24 @@ export interface UsuarioApi {
   agencia_uuid: string | null;
   bodega_uuid: string | null;
   activo: boolean;
+  /** Ficha de líder activa, si la tiene. */
+  lider_uuid?: string | null;
+  /** Equipo del que es integrante. Nulo en un líder: puede dirigir varios. */
+  cuadrilla_uuid?: string | null;
+  cuadrilla_nombre?: string | null;
+}
+
+/**
+ * El equipo viaja con la cuenta: el backend guarda las dos cosas o ninguna.
+ * Nombre para crear uno (solo líderes) o uuid para uno que ya existe.
+ */
+interface EquipoDeUsuarioPayload {
+  cuadrilla_nombre?: string;
+  cuadrilla_uuid?: string;
 }
 
 /** Alineado con UsuarioCreate del backend — activo no va en POST. */
-export interface UsuarioCreatePayload {
+export interface UsuarioCreatePayload extends EquipoDeUsuarioPayload {
   nombre: string;
   correo: string;
   password: string;
@@ -21,7 +35,7 @@ export interface UsuarioCreatePayload {
   agencia_uuid: string;
 }
 
-export interface UsuarioUpdatePayload {
+export interface UsuarioUpdatePayload extends EquipoDeUsuarioPayload {
   nombre: string;
   correo: string;
   rol_uuid: string;

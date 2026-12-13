@@ -17,8 +17,9 @@ Las empresas, personas y equipos que aparecen son ficticios.
 - **Cuadrillas**: un líder pide equipos para su gente, y el sistema registra qué
   persona tiene cada uno, los traspasos y las renovaciones.
 - **Avisos en vivo** por WebSocket, incluidos los de plazos por vencer.
-- **Roles**: administrador, bodeguero, líder y colaborador, cada uno limitado a
-  su agencia.
+- **Roles**: administrador, bodeguero, Team Leader y Team Member. Quien trabaja
+  en un equipo se crea ya con el suyo: el líder lo dirige y pide los artículos;
+  el miembro pertenece a él y los recibe.
 
 ## Capturas
 
@@ -60,8 +61,8 @@ Solo necesitas [Docker](https://www.docker.com/products/docker-desktop/).
    |---|---|
    | `admin@example.com` | Administrador, ve todas las agencias |
    | `bodega.andes@example.com` | Bodeguero: aprueba, entrega y recibe |
-   | `lider.andes@example.com` | Líder con dos cuadrillas |
-   | `colaborador.andes@example.com` | Colaborador |
+   | `lider.andes@example.com` | Team Leader con dos equipos |
+   | `miembro.andes@example.com` | Team Member del equipo Contenidos |
 
 Son cuentas de demostración, para uso local: no las publiques en un servidor
 abierto.
@@ -97,6 +98,13 @@ Sirve cualquier PostgreSQL 14 o superior:
 
 3. Pon en `.env` el host, el puerto (normalmente `5432`) y el usuario de tu
    servidor, y arranca la aplicación como se explica en «Desarrollo».
+
+### Actualizar una base que ya tenías
+
+Docker solo crea la base la primera vez. Si la tuya es anterior al 13-12-2026,
+ejecuta este script una vez; no borra datos y lista las cuentas que se han
+quedado sin equipo:
+[`2026-12-13_roles_y_equipos.sql`](backend-warehouse/database/actualizaciones/2026-12-13_roles_y_equipos.sql)
 
 ### Volver al estado inicial
 

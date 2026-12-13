@@ -28,6 +28,7 @@ from app.repositories.agencia_config_repository import AgenciaConfigRepository
 from app.repositories.articulo_repository import ArticuloRepository
 from app.repositories.asignacion_repository import (
     AsignacionRepository,
+    CuadrillaRepository,
     PersonaRepository,
     ReasignacionRepository,
     RenovacionRepository,
@@ -77,6 +78,11 @@ class EstadoSolicitudInvalidoError(AppError):
 
     def __init__(self, detail: str = "La línea no está en el estado esperado para esta acción."):
         super().__init__(detail)
+
+
+class LiderSinEquipoError(AppError):
+    status_code = 409
+    code = "LIDER_SIN_EQUIPO"
 
 
 class ModalidadNoHabilitadaError(AppError):
@@ -768,6 +774,16 @@ async def crear_solicitud(
     if not usuario.agencia_uuid:
         raise AppError("El usuario no tiene agencia asignada para solicitar.")
 
+    # Entre un relevo y otro, un líder puede quedarse sin equipos. Sigue siendo
+    # líder y puede devolver lo que tenga, pero no pedir más.
+    if not await CuadrillaRepository(conn).listar(
+        lider_uuid=usuario.lider_uuid, solo_activas=True
+    ):
+        raise LiderSinEquipoError(
+            "Ahora mismo no diriges ningún equipo, así que no puedes pedir "
+            "artículos. Pide a un administrador que te asigne uno."
+        )
+
     if not PERMANENTES_HABILITADAS and any(
         linea.tipo_asignacion == TIPO_PERMANENTE for linea in payload.articulos
     ):
@@ -1140,7 +1156,7 @@ async def prorrogar_linea(
     payload: ProrrogarLineaRequest,
     usuario: UsuarioEnSesion,
 ) -> SolicitudResponse:
-    """Colaborador solicita prórroga. Bodega debe confirmar después.
+    """El líder solicita prórroga. Bodega debe confirmar después.
 
     Solo guarda fecha_extension_solicitada + motivo y pasa a extension_solicitada.
     No escribe dias_prorroga ni pisa fecha_devolucion_prevista (primera prevista).
@@ -1385,7 +1401,7 @@ async def solicitar_devolucion(
     payload: DevolverLineaRequest,
     usuario: UsuarioEnSesion,
 ) -> SolicitudResponse:
-    """El colaborador avisa que devolverá el artículo. No cierra el préstamo.
+    """El líder avisa que devolverá el artículo. No cierra el préstamo.
 
     La línea pasa a devolucion_solicitada; el artículo sigue En uso.
     Las fotos (opcionales) se guardan en public/images/devoluciones del frontend (no en BD).
@@ -1395,7 +1411,7 @@ async def solicitar_devolucion(
     art_repo = ArticuloRepository(conn)
     linea = await _cargar_linea_pendiente(repo, linea_uuid, solicitud_uuid, usuario)
 
-    # Colaborador dueño o bodega/admin
+    # Líder dueño o bodega/admin
     if not es_bodega(usuario.rol) and linea["usuario_uuid"] != usuario.uuid:
         raise RecursoNoEncontradoError(f"No existe la línea {linea_uuid} en la solicitud.")
 

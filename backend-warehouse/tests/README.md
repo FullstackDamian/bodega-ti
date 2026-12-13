@@ -34,6 +34,7 @@ un mensaje claro en vez de fallar de forma rara.
 | `test_invariante.py` | *Toda persona activa pertenece a una cuadrilla con líder activo.* Ejecuta cada operación conocida y comprueba el invariante **después**. Es la red que delata una puerta nueva. |
 | `test_puertas.py` | Las diez escrituras con guarda, una por una, en las dos direcciones: con la condición rota no escribe, con la condición sana sí. |
 | `test_endpoints_organizacion.py` | El código HTTP y el **mensaje**. Los 409 de este sistema prescriben una salida; hay una prueba que la recorre entera para comprobar que sigue siendo cierta. |
+| `test_equipo_obligatorio.py` | Que un Team Leader o un Team Member no existan sin equipo, y que ningún cambio de rol, agencia o equipo deje artículos fuera de su bodega. |
 | `test_custodias.py` | Nacer, cerrarse y volver a abrirse. `reabrir_ultimo_retorno` es la escritura más guardada del repositorio —cuatro condiciones— y no tenía ni el camino feliz cubierto. |
 | `test_notificaciones.py` | Que el aviso nazca al decidir, que llegue solo a su dueño, y que marcarlo como visto sea honesto. |
 | `test_avisos_vivos.py` | El empujón en tiempo real. La prueba que sostiene el diseño: **un `NOTIFY` dentro de una transacción revertida no sale**. Es una garantía de Postgres, no del código, así que se comprueba ejecutándola. |

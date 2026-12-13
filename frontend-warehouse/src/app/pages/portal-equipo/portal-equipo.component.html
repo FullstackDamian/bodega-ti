@@ -281,7 +281,7 @@
           <form class="cat-form" (ngSubmit)="guardar()">
             <label class="cat-form__field cat-form__field--full">
               <span class="cat-form__label">Nombre completo</span>
-              <input class="cat-form__input" type="text" [(ngModel)]="form.nombre" name="eqNombre" placeholder="Ej. Ana Rojas" required />
+              <input class="cat-form__input" type="text" [(ngModel)]="form.nombre" name="eqNombre" placeholder="Ej. Ana Rojas" required [readonly]="!!editandoPersona()?.usuario_uuid" />
             </label>
             <label class="cat-form__field">
               <span class="cat-form__label">Cargo</span>
@@ -301,8 +301,13 @@
             </label>
             <label class="cat-form__field">
               <span class="cat-form__label">Correo</span>
-              <input class="cat-form__input" type="email" [(ngModel)]="form.correo" name="eqCorreo" placeholder="Opcional" />
+              <input class="cat-form__input" type="email" [(ngModel)]="form.correo" name="eqCorreo" placeholder="Opcional" [readonly]="!!editandoPersona()?.usuario_uuid" />
             </label>
+            @if (editandoPersona()?.usuario_uuid) {
+              <p class="cat-form__hint cat-form__field--full">
+                Tiene cuenta propia: su nombre y su correo los cambia un administrador.
+              </p>
+            }
 
             @if (error()) {
               <p class="equipo__error cat-form__field--full">{{ error() }}</p>

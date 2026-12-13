@@ -18,6 +18,6 @@ Catálogo de **estado de ingreso** del artículo (condición al dar de alta). No
 |---------|------|-------------|
 | `uuid_estado_inicial_articulo` | UUID NULL FK | Estado inicial elegido al crear/editar. NULL en artículos anteriores al campo. |
 
-**Roles:** lectura `admin` / `bodeguero` / `colaborador`. El alta de artículo exige un valor del catálogo.
+**Roles:** lectura: todos los roles. El alta de artículo exige un valor del catálogo.
 
 **API:** `GET /api/v1/estados-iniciales`

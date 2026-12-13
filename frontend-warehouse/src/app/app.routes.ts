@@ -40,7 +40,9 @@ export const routes: Routes = [
           ),
       },
       {
+        // Solo piden los líderes: a un miembro el backend le responde 403.
         path: "solicitud",
+        canActivate: [liderGuard],
         loadComponent: () =>
           import("./pages/portal-solicitud/portal-solicitud.component").then(
             (m) => m.PortalSolicitudComponent,

@@ -159,7 +159,7 @@ class EntregarLineaRequest(BaseModel):
 
 
 class ProrrogarLineaRequest(BaseModel):
-    """Petición de prórroga (colaborador). Bodega confirma después."""
+    """Petición de prórroga (líder). Bodega confirma después."""
 
     fecha_extension_solicitada: date
     motivo_extension: str | None = None

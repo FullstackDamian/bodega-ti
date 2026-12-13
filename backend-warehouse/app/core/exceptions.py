@@ -122,6 +122,61 @@ class DestinatarioNoValidoError(AppError):
     code = "DESTINATARIO_NO_VALIDO"
 
 
+class TraspasoInvalidoError(AppError):
+    status_code = 409
+    code = "TRASPASO_INVALIDO"
+
+
+class CuadrillaNoAdmiteGenteError(AppError):
+    """Cerrar la puerta de atrás del guardián de `desactivar_lider`.
+
+    Prohibir apagar a un líder con gente no basta si luego se le puede meter
+    gente: vaciar la cuadrilla, apagar al líder y volver a poblarla llega al
+    mismo estado —integrantes con equipos y nadie que pueda moverlos— por otro
+    camino. El invariante real no es «un líder siempre tiene cuadrilla», es
+    **toda persona activa pertenece a una cuadrilla con líder activo**.
+    """
+
+    status_code = 409
+    code = "CUADRILLA_NO_ADMITE_GENTE"
+
+
+class UsuarioNoHabilitableError(AppError):
+    """El usuario no puede ser líder: no existe, está inactivo, no tiene
+    agencia, o su rol es de gestión (admin y bodeguero nunca poseen equipos)."""
+
+    status_code = 409
+    code = "USUARIO_NO_HABILITABLE"
+
+
+class PersonaConEquiposError(AppError):
+    status_code = 409
+    code = "PERSONA_CON_EQUIPOS"
+
+
+class EquipoRequeridoError(AppError):
+    """Falta el equipo, sobra, o no corresponde al rol de la cuenta."""
+
+    status_code = 422
+    code = "EQUIPO_REQUERIDO"
+
+
+class CorreoIntegranteDuplicadoError(AppError):
+    """`ux_persona_correo_activa`: una persona está en un solo equipo a la vez."""
+
+    status_code = 409
+    code = "CORREO_INTEGRANTE_DUPLICADO"
+
+    def __init__(
+        self,
+        detail: str = (
+            "Ya hay un integrante activo con ese correo. Una persona solo puede "
+            "estar en un equipo: muévela en vez de crearla otra vez."
+        ),
+    ):
+        super().__init__(detail)
+
+
 class RecursoNoEncontradoError(AppError):
     status_code = 404
     code = "RECURSO_NO_ENCONTRADO"

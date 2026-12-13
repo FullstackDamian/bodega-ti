@@ -98,6 +98,12 @@ async def notificaciones_en_vivo(websocket: WebSocket) -> None:
         for tarea in pendientes:
             tarea.cancel()
 
+        # Si se fue el cliente, `receive_text` terminó con WebSocketDisconnect.
+        # Hay que recogerla: si nadie la lee, asyncio la apunta como error, y
+        # cada pestaña que se cierra parecería un fallo en el log.
+        if escuchar_cierre in terminadas:
+            escuchar_cierre.result()
+
         if esperar_caducidad in terminadas:
             await websocket.close(
                 code=CIERRE_SIN_SESION, reason="la sesion caduco, vuelve a conectar"

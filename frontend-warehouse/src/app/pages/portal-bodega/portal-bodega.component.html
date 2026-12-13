@@ -197,8 +197,12 @@
           <div class="inv-mosaic__bottom">
             <article class="inv-glass inv-glass--promo">
               <strong>¿Necesitas un equipo?</strong>
-              <p>Revisa disponibilidad aquí y envía tu solicitud desde el módulo Solicitar.</p>
-              <a routerLink="/portal/solicitud" class="inv-glass__promo-btn">Ir a solicitar</a>
+              @if (auth.esLider()) {
+                <p>Revisa disponibilidad aquí y envía tu solicitud desde el módulo Solicitar.</p>
+                <a routerLink="/portal/solicitud" class="inv-glass__promo-btn">Ir a solicitar</a>
+              } @else {
+                <p>Revisa disponibilidad aquí y pídeselo a tu líder: él hace la solicitud.</p>
+              }
             </article>
 
             <article class="inv-glass inv-glass--bars" [class.is-loading]="cargando()">
@@ -257,7 +261,9 @@
             </ul>
             <div class="inv-mosaic__cta-row">
               <a routerLink="/portal/movimientos" class="inv-mosaic__cta inv-mosaic__cta--outline">Mis movimientos</a>
-              <a routerLink="/portal/solicitud" class="inv-mosaic__cta inv-mosaic__cta--fill">Solicitar</a>
+              @if (auth.esLider()) {
+                <a routerLink="/portal/solicitud" class="inv-mosaic__cta inv-mosaic__cta--fill">Solicitar</a>
+              }
             </div>
           </section>
         </aside>

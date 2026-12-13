@@ -2,7 +2,7 @@ import asyncpg
 from fastapi import APIRouter, Depends
 
 from app.api.deps import require_role
-from app.core.catalogo import es_admin
+from app.core.catalogo import ROLES_TODOS, es_admin
 from app.core.exceptions import PermisoDenegadoError, RecursoNoEncontradoError
 from app.db.db_manager import get_connection
 from app.repositories.agencia_config_repository import AgenciaConfigRepository
@@ -14,7 +14,7 @@ from app.schemas.usuario import UsuarioEnSesion
 
 router = APIRouter(prefix="/agencias", tags=["agencias"])
 
-_ROLES_LECTURA = ("admin", "bodeguero", "colaborador")
+_ROLES_LECTURA = ROLES_TODOS
 _ROLES_ESCRITURA = ("admin",)
 _ROLES_CONFIG = ("admin", "bodeguero")
 

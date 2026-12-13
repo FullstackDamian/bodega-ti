@@ -233,7 +233,7 @@ export function detalleMovimientoReciente(m: MovimientoRecienteView): string {
     case 'entregada':
       return 'Equipo entregado y en circulación.';
     case 'devolucion_solicitada':
-      return 'El colaborador pidió devolución; pendiente de recepción en bodega.';
+      return 'El líder pidió la devolución; pendiente de recepción en bodega.';
     case 'devuelta':
       return 'Devolución confirmada. Movimiento cerrado.';
     case 'vencida':

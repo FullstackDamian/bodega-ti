@@ -2,11 +2,10 @@ import { esCodigoAdmin, esCodigoBodega, slugCodigo } from './catalogo.utils';
 import { BackendRole, LoginRole } from '../models/auth.model';
 
 export function normalizeBackendRole(role: string | null | undefined): BackendRole {
-  if (!role || typeof role !== 'string') return 'colaborador';
+  if (!role || typeof role !== 'string') return 'team_member';
   const raw = slugCodigo(role);
   if (esCodigoAdmin(raw)) return 'admin';
   if (raw === 'bodeguero') return 'bodeguero';
-  if (raw === 'colaborador') return 'colaborador';
   return raw;
 }
 

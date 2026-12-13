@@ -10,9 +10,8 @@ BEGIN;
 INSERT INTO bodega_ti.rol (nombre, codigo, descripcion) VALUES
     ('admin',       'admin',       'Administra el sistema completo, en todas las agencias.'),
     ('bodeguero',   'bodeguero',   'Evalúa solicitudes, entrega y recibe equipos de su agencia.'),
-    ('Team Leader', 'team_leader', 'Pide equipos para su cuadrilla y responde por ellos.'),
-    ('Team Member', 'team_member', 'Pide equipos para sí.'),
-    ('Colaborador', 'colaborador', 'Pide equipos para sí.');
+    ('Team Leader', 'team_leader', 'Dirige al menos un equipo: pide los artículos y responde por ellos.'),
+    ('Team Member', 'team_member', 'Pertenece a un equipo y recibe los artículos que pide su líder.');
 
 -- Estado operativo del artículo.
 INSERT INTO bodega_ti.estado (estado, codigo, color, texto_color) VALUES

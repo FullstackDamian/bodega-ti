@@ -2,6 +2,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import agencia_lectura_efectiva, require_role
+from app.core.catalogo import ROLES_TODOS
 from app.db.db_manager import get_connection
 from app.repositories.solicitud_repository import SolicitudRepository
 from app.schemas.solicitud import (
@@ -19,7 +20,7 @@ from app.services import solicitud_documento, solicitud_service
 
 router = APIRouter(prefix="/solicitudes", tags=["solicitudes"])
 
-_ROLES_LECTURA = ("admin", "bodeguero", "colaborador")
+_ROLES_LECTURA = ROLES_TODOS
 _ROLES_BODEGA = ("admin", "bodeguero")
 
 
@@ -84,13 +85,13 @@ async def resumen_solicitudes(
     summary="Listar mis solicitudes",
     description=(
         "Líneas de solicitud del usuario autenticado. En la plataforma permite "
-        "al colaborador (y roles con acceso) revisar pendientes, aprobaciones, "
+        "al líder (y roles con acceso) revisar pendientes, aprobaciones, "
         "préstamos activos y devoluciones en Mis movimientos / portal."
     ),
 )
 async def listar_mis_lineas(
     conn: asyncpg.Connection = Depends(get_connection),
-    usuario: UsuarioEnSesion = Depends(require_role("colaborador", "admin", "bodeguero")),
+    usuario: UsuarioEnSesion = Depends(require_role(*ROLES_TODOS)),
 ):
     return await solicitud_service.listar_mis_lineas(conn, usuario)
 
@@ -169,14 +170,14 @@ async def descargar_reporte_movimientos(
         "artículos (orden de llegada). Persiste motivo, departamento y "
         "notas_adicionales en columnas de texto separadas de la cabecera "
         "(motivo no se concatena). En la plataforma es el punto de entrada "
-        "del colaborador para pedir equipo a bodega; si un artículo ya no está "
+        "del líder para pedir equipo a bodega; si un artículo ya no está "
         "disponible, no se crea la solicitud."
     ),
 )
 async def crear_solicitud(
     payload: SolicitudCreate,
     conn: asyncpg.Connection = Depends(get_connection),
-    usuario: UsuarioEnSesion = Depends(require_role("colaborador", "admin", "bodeguero")),
+    usuario: UsuarioEnSesion = Depends(require_role(*ROLES_TODOS)),
 ):
     return await solicitud_service.crear_solicitud(conn, payload, usuario)
 
@@ -290,7 +291,7 @@ async def entregar_linea(
     response_model=SolicitudResponse,
     summary="Solicitar prórroga de una línea",
     description=(
-        "El colaborador pide extender el plazo. Guarda "
+        "El líder pide extender el plazo. Guarda "
         "`fecha_extension_solicitada` + motivo y pasa a `extension_solicitada`. "
         "No calcula `dias_prorroga` ni modifica `fecha_devolucion_prevista` "
         "(primera prevista, inmutable). Solo se permite una prórroga en la vida "
@@ -303,7 +304,7 @@ async def prorrogar_linea(
     linea_uuid: str,
     payload: ProrrogarLineaRequest,
     conn: asyncpg.Connection = Depends(get_connection),
-    usuario: UsuarioEnSesion = Depends(require_role("colaborador", "admin", "bodeguero")),
+    usuario: UsuarioEnSesion = Depends(require_role(*ROLES_TODOS)),
 ):
     return await solicitud_service.prorrogar_linea(
         conn, solicitud_uuid, linea_uuid, payload, usuario
@@ -358,7 +359,7 @@ async def rechazar_prorroga(
     response_model=SolicitudResponse,
     summary="Solicitar devolución de una línea",
     description=(
-        "El colaborador avisa la devolución (fotos opcionales). La línea pasa a "
+        "El líder avisa la devolución (fotos opcionales). La línea pasa a "
         "devolucion_solicitada; el artículo sigue En uso hasta confirmación. "
         "En kits: solo desde el padre; cascada a hijos en préstamo. "
         "Las fotos se guardan en public/images/devoluciones del frontend (no en BD)."
@@ -369,7 +370,7 @@ async def solicitar_devolucion(
     linea_uuid: str,
     payload: DevolverLineaRequest,
     conn: asyncpg.Connection = Depends(get_connection),
-    usuario: UsuarioEnSesion = Depends(require_role("colaborador", "admin", "bodeguero")),
+    usuario: UsuarioEnSesion = Depends(require_role(*ROLES_TODOS)),
 ):
     return await solicitud_service.solicitar_devolucion(
         conn, solicitud_uuid, linea_uuid, payload, usuario

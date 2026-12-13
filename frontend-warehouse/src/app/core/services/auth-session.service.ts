@@ -106,7 +106,8 @@ export class AuthSessionService {
     const labels: Record<string, string> = {
       admin: "Administrador",
       bodeguero: "Bodeguero",
-      colaborador: "Usuario",
+      team_leader: "Team Leader",
+      team_member: "Team Member",
     };
     return labels[session.backendRole] ?? session.rolOriginal;
   });

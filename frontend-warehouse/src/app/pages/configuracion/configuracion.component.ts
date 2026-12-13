@@ -131,6 +131,8 @@ interface UsuarioRow {
   activo: boolean;
   agencia_uuid: string | null;
   bodega_uuid: string | null;
+  lider_uuid: string | null;
+  equipo: string | null;
 }
 
 interface AccesoRapido {
@@ -921,16 +923,6 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     this.mostrarDrawerOrganizacion.set(false);
     this.cuadrillaEditando.set(null);
     this.liderAReactivar.set(null);
-  }
-
-  /**
-   * La cuenta se creó pero habilitarla como líder falló. No es un error del que
-   * se pueda reintentar solo: la cuenta ya existe, así que se avisa con detalle
-   * y sin autocerrar, y se recarga la sección para que aparezca en la lista.
-   */
-  onLiderNoHabilitado(mensaje: string): void {
-    void Swal.fire({ icon: 'warning', title: 'Falta habilitarlo', text: mensaje });
-    if (this.activeSection() === 'organizacion') this.cargarOrganizacion();
   }
 
   onLiderCreado(lider: LiderApi): void {
@@ -1734,6 +1726,12 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Una cuenta que entra, pero que no puede pedir ni recibir nada. */
+  faltaEquipo(u: UsuarioRow): boolean {
+    if (u.rol === 'team_leader') return !u.lider_uuid;
+    return u.rol === 'team_member' && !u.equipo;
+  }
+
   onUsuarioCreado(creado: UsuarioApi): void {
     this.usuarios.update((list) => [...list, this.toUsuarioRow(creado)]);
   }
@@ -1913,6 +1911,8 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
       activo: u.activo,
       agencia_uuid: u.agencia_uuid,
       bodega_uuid: u.bodega_uuid,
+      lider_uuid: u.lider_uuid ?? null,
+      equipo: u.cuadrilla_nombre ?? null,
     };
   }
 

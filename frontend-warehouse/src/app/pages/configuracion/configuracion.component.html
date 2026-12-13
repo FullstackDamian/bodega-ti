@@ -796,8 +796,8 @@
                 <h4 class="cfg-form__title">Líderes</h4>
                 @if (lideres().length === 0) {
                   <p class="cfg-desc">
-                    Todavía no hay ningún líder. Crea una cuenta con rol «team leader» en
-                    Usuarios y roles, y luego habilítala aquí.
+                    Todavía no hay ningún líder. Crea una cuenta con rol Team Leader en
+                    Usuarios y roles: ahí mismo le das su equipo.
                   </p>
                 } @else {
                   <ul class="cfg-users cfg-scroll cfg-scroll--half">
@@ -911,7 +911,13 @@
                   @for (u of usuariosFiltrados(); track u.id) {
                     <li class="cfg-users__item">
                       <span class="cfg-users__avatar">{{ u.iniciales }}</span>
-                      <div class="cfg-users__info"><strong>{{ u.nombre }}</strong><span>{{ u.correo }}</span></div>
+                      <div class="cfg-users__info">
+                        <strong>{{ u.nombre }}</strong>
+                        <span>{{ u.correo }}@if (u.equipo) { · {{ u.equipo }} }</span>
+                      </div>
+                      @if (u.activo && faltaEquipo(u)) {
+                        <span class="cfg-role cfg-role--aviso" title="Edita la cuenta para darle un equipo">Sin equipo</span>
+                      }
                       <span class="cfg-role cfg-role--{{ u.rol }}">{{ u.rolNombre }}</span>
                       @if (canGestionarUsuarios()) {
                         <div class="cfg-row-actions cfg-users__actions">
@@ -1043,7 +1049,6 @@
   (closed)="cerrarFormularioUsuario()"
   (usuarioCreado)="onUsuarioCreado($event)"
   (usuarioActualizado)="onUsuarioActualizado($event)"
-  (liderNoHabilitado)="onLiderNoHabilitado($event)"
 />
 
 <app-usuario-detail-drawer

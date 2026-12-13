@@ -63,7 +63,7 @@ _SPEC_LABELS = {
 }
 
 # Las normas nombran ahora a las DOS manos que pueden tener el equipo. Antes
-# hablaban de «el colaborador», en singular, como si solo hubiera una — y por
+# hablaban de «el integrante», en singular, como si solo hubiera una — y por
 # eso no decían nunca quién responde ante bodega cuando el equipo lo usa un
 # integrante, que es la pregunta que el papel tiene que contestar.
 _NORMAS_MARCA = (
@@ -712,7 +712,7 @@ def _render_once(
             ("Agencia", agencia_label),
             ("Bodega", bodega_nombre or "—"),
             # «Emitido por» sobre el correo de QUIEN DESCARGA sugería autoría
-            # del acto: el endpoint lo puede pedir un colaborador. «Impreso
+            # del acto: el endpoint lo puede pedir un líder. «Impreso
             # por» es cierto siempre. La trazabilidad de quién lo bajó sigue
             # en `log_acceso`, que es su sitio.
             ("Impreso por", impreso_por),

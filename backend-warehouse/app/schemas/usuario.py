@@ -8,6 +8,10 @@ class UsuarioCreate(BaseModel):
     rol_uuid: str
     agencia_uuid: str
     bodega_uuid: str | None = None  # sin uso activo — se ignora en service/repository
+    # El equipo, obligatorio para los dos roles que trabajan en uno. Un líder
+    # recibe uno nuevo (nombre) o uno que ya existe (uuid); un miembro, solo uuid.
+    cuadrilla_nombre: str | None = Field(default=None, max_length=120)
+    cuadrilla_uuid: str | None = None
 
 
 class UsuarioUpdate(BaseModel):
@@ -16,6 +20,9 @@ class UsuarioUpdate(BaseModel):
     rol_uuid: str
     agencia_uuid: str
     activo: bool
+    # Solo si cambia: sin ellos, cada uno se queda en el equipo que tiene.
+    cuadrilla_nombre: str | None = Field(default=None, max_length=120)
+    cuadrilla_uuid: str | None = None
 
 
 class PerfilUpdate(BaseModel):
@@ -35,6 +42,11 @@ class UsuarioResponse(BaseModel):
     agencia_uuid: str | None = None
     bodega_uuid: str | None = None
     activo: bool
+    # Ficha de líder activa, si la tiene.
+    lider_uuid: str | None = None
+    # Equipo del que es integrante. Nulo en un líder: puede dirigir varios.
+    cuadrilla_uuid: str | None = None
+    cuadrilla_nombre: str | None = None
 
     class Config:
         from_attributes = True
@@ -45,9 +57,6 @@ class UsuarioConHash(UsuarioResponse):
 
     password_hash: str
     debe_cambiar_password: bool = False
-    # Resuelto por LEFT JOIN en el mismo SELECT: nulo si el usuario no es líder
-    # o si su ficha de líder está desactivada.
-    lider_uuid: str | None = None
 
 
 class UsuarioEnSesion(BaseModel):

@@ -139,14 +139,16 @@ export class MobileChromeComponent {
             { id: "dashboard", label: "Panel" },
           ],
         },
-        {
-          key: "solicitar",
-          label: "Solicitar",
-          route: "/portal/solicitud",
-          items: [
-            { id: "todos", label: "Todos" },
-          ],
-        },
+        ...(this.auth.esLider()
+          ? [
+              {
+                key: "solicitar",
+                label: "Solicitar",
+                route: "/portal/solicitud",
+                items: [{ id: "todos", label: "Todos" }],
+              },
+            ]
+          : []),
         {
           key: "movimientos",
           label: "Mis movimientos",
