@@ -412,8 +412,9 @@ export class InventarioComponent implements OnInit, OnDestroy {
     }
 
     // Conteos de otras agencias: solo pide las que faltan en caché.
-    if (agencias.length > 1) {
-      this.cargarConteosOtrasAgencias(agenciaUuid, agencias);
+    const conDatos = this.agenciaScope.agenciasConDatos();
+    if (conDatos.length > 1) {
+      this.cargarConteosOtrasAgencias(agenciaUuid, conDatos);
     }
   }
 
@@ -844,7 +845,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
   });
 
   readonly porAgencia = computed((): AgenciaExistencias[] => {
-    const agencias = this.agenciaScope.agencias();
+    const agencias = this.agenciaScope.agenciasConDatos();
     const selected = this.agenciaScope.selectedAgenciaUuid();
     const conteos = this.conteosPorAgencia();
 
@@ -876,7 +877,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
 
   readonly resumenExistencias = computed(() => {
     const porAg = this.porAgencia();
-    const agencias = this.agenciaScope.agencias();
+    const agencias = this.agenciaScope.agenciasConDatos();
     const conteos = this.conteosPorAgencia();
 
     let total = 0;

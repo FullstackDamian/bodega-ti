@@ -1216,7 +1216,7 @@ export class EntregasComponent implements OnInit, OnDestroy {
   });
 
   readonly porAgencia = computed((): AgenciaMovimientos[] => {
-    const agencias = this.agenciaScope.agencias();
+    const agencias = this.agenciaScope.agenciasConDatos();
     const lineas = this.lineasCola();
     const activas = new Set([
       "entregada",

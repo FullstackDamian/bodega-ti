@@ -22,6 +22,17 @@ export class AgenciaScopeService {
     () => this.auth.isAdmin() && this.agencias().length > 0
   );
 
+  /**
+   * Agencias cuyos datos puede pedir esta sesión: todas el admin, y los demás
+   * solo la suya. Los gráficos por agencia usan esta lista, porque una agencia
+   * que la API no deja ver saldría con un 0 que no es verdad.
+   */
+  readonly agenciasConDatos = computed(() => {
+    if (this.auth.isAdmin()) return this.agencias();
+    const propia = this.auth.agenciaUuid();
+    return this.agencias().filter((a) => a.uuid === propia);
+  });
+
   readonly agenciaSeleccionada = computed(() => {
     const uuid = this.selectedAgenciaUuid();
     if (!uuid) return null;
