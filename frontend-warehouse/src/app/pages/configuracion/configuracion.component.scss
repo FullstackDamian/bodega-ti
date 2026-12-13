@@ -740,6 +740,61 @@ textarea.cfg-input {
   gap: 0.75rem;
 }
 
+.cfg-cat-list__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.45rem;
+
+  .cfg-row-actions {
+    margin-left: auto;
+  }
+}
+
+.cfg-icono {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--dash-accent);
+}
+
+.cfg-icono-nuevo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// El <label> es el botón; el input queda encima, invisible pero enfocable, para
+// que también funcione con el teclado.
+.cfg-icono-nuevo .cfg-icono-btn,
+.cfg-icono-btn {
+  // Los <label> van en columna por defecto: así el texto queda centrado.
+  flex-direction: row;
+  position: relative;
+  overflow: hidden;
+
+  &:focus-within {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 1px;
+  }
+
+  &.is-disabled {
+    opacity: 0.6;
+  }
+}
+
+.cfg-icono-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
 .cfg-cat-list__item {
   padding: 0.75rem 0.9rem;
   border-radius: var(--dash-radius-btn);
@@ -747,8 +802,6 @@ textarea.cfg-input {
   background: var(--dash-surface);
 
   strong {
-    display: block;
-    margin-bottom: 0.45rem;
     font-size: 0.88rem;
     color: var(--dash-text);
   }

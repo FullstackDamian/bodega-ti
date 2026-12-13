@@ -11,7 +11,8 @@ Las empresas, personas y equipos que aparecen son ficticios.
 ## Qué hace
 
 - **Inventario** por agencia y bodega, con kits (un equipo y sus accesorios),
-  fotos, códigos QR y reportes en PDF.
+  fotos, códigos QR y reportes en PDF. Cada categoría puede llevar su propio
+  icono, que se sube desde Configuración.
 - **Préstamos** con su ciclo completo: solicitud, aprobación, entrega, prórroga
   y devolución.
 - **Cuadrillas**: un líder pide equipos para su gente, y el sistema registra qué
@@ -102,9 +103,12 @@ Sirve cualquier PostgreSQL 14 o superior:
 ### Actualizar una base que ya tenías
 
 Docker solo crea la base la primera vez. Si la tuya es anterior al 13-12-2026,
-ejecuta este script una vez; no borra datos y lista las cuentas que se han
-quedado sin equipo:
-[`2026-12-13_roles_y_equipos.sql`](backend-warehouse/database/actualizaciones/2026-12-13_roles_y_equipos.sql)
+ejecuta estos scripts una vez, en este orden. No borran datos:
+
+1. [`2026-12-13_roles_y_equipos.sql`](backend-warehouse/database/actualizaciones/2026-12-13_roles_y_equipos.sql):
+   los cuatro roles. Al final lista las cuentas que se han quedado sin equipo.
+2. [`2026-12-13_icono_de_categoria.sql`](backend-warehouse/database/actualizaciones/2026-12-13_icono_de_categoria.sql):
+   la columna para el icono propio de cada categoría.
 
 ### Volver al estado inicial
 

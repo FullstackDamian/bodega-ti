@@ -5,6 +5,9 @@
  * nombre. El icono se deduce de ese nombre y es SOLO decorativo: dos categorías
  * pueden compartirlo, así que nunca sirve para saber cuál está seleccionada.
  * Para eso está su uuid.
+ *
+ * Un administrador puede subirle uno propio. Entonces se pinta ese, pero el
+ * deducido sigue decidiendo el orden del rail: cambiar el dibujo no la mueve.
  */
 export type IconoCategoria =
   | 'equipos'
@@ -63,16 +66,19 @@ export interface RailCategoria {
   uuid: string;
   label: string;
   icono: IconoCategoria;
+  /** Trazo relleno de su icono propio, o null si usa el de siempre. */
+  trazoPropio: string | null;
 }
 
 export function construirRailCategorias(
-  categorias: readonly { uuid: string; nombre: string }[],
+  categorias: readonly { uuid: string; nombre: string; icono?: string | null }[],
 ): RailCategoria[] {
   return categorias
     .map((c) => ({
       uuid: c.uuid,
       label: etiquetaCategoria(c.nombre),
       icono: iconoDeCategoria(c.nombre),
+      trazoPropio: c.icono ?? null,
     }))
     .sort((a, b) => compararPorIcono(a.icono, b.icono));
 }

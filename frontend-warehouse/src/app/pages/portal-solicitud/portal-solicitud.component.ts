@@ -66,6 +66,7 @@ interface TabCategoria {
   id: string | 'todos';
   label: string;
   icono: MobileNavIcon;
+  trazoPropio?: string | null;
 }
 
 @Component({
@@ -177,6 +178,7 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
           id: String(tab.id),
           label: tab.label,
           icon: tab.icono,
+          trazoPropio: tab.trazoPropio,
           active: paso === 'seleccion' && catActiva === tab.id,
           run: () => this.setCategoria(tab.id),
         })),
@@ -218,7 +220,12 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
 
   readonly tabCategorias = computed((): TabCategoria[] => [
     { id: 'todos', label: 'Todos', icono: 'panel' },
-    ...this.railCategorias().map((c) => ({ id: c.uuid, label: c.label, icono: c.icono })),
+    ...this.railCategorias().map((c) => ({
+      id: c.uuid,
+      label: c.label,
+      icono: c.icono,
+      trazoPropio: c.trazoPropio,
+    })),
   ]);
 
   /** Categorías del rail en el mismo orden que Existencias. */

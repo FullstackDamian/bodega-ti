@@ -66,7 +66,9 @@ CREATE TABLE bodega_ti.categoria (
     uuid uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     nombre text NOT NULL,
     agencia_uuid uuid NOT NULL,
+    icono text,
     CONSTRAINT categoria_pkey PRIMARY KEY (uuid),
+    CONSTRAINT ck_categoria_icono CHECK (icono ~ '^M[MLZ0-9. ]+Z$' AND length(icono) <= 8000),
     CONSTRAINT categoria_agencia_uuid_fkey FOREIGN KEY (agencia_uuid) REFERENCES bodega_ti.agencia(uuid)
 );
 

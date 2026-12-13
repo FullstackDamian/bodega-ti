@@ -50,10 +50,20 @@ export class CategoriaApiService {
   crearCategoria(payload: {
     nombre: string;
     agencia_uuid: string;
+    icono?: string | null;
   }): Observable<Categoria> {
     return this.http.post<Categoria>(this.categoriasUrl, payload, {
       withCredentials: true,
     });
+  }
+
+  /** `icono`: trazo de `imagenATrazo`, o null para quitarlo. */
+  cambiarIcono(uuid: string, icono: string | null): Observable<Categoria> {
+    return this.http.put<Categoria>(
+      `${this.categoriasUrl}/${uuid}/icono`,
+      { icono },
+      { withCredentials: true },
+    );
   }
 
   crearSubcategoria(payload: {

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import asyncpg
 from fastapi import APIRouter, Depends, Query
 
@@ -7,7 +9,7 @@ from app.core.exceptions import RecursoNoEncontradoError
 from app.db.db_manager import get_connection
 from app.repositories.categoria_repository import CategoriaRepository
 from app.repositories.log_acceso_repository import LogAccesoRepository
-from app.schemas.categoria import CategoriaCreate, CategoriaResponse
+from app.schemas.categoria import CategoriaCreate, CategoriaIconoUpdate, CategoriaResponse
 from app.schemas.usuario import UsuarioEnSesion
 
 router = APIRouter(prefix="/categorias", tags=["categorias"])
@@ -52,6 +54,7 @@ async def crear_categoria(
     categoria = await CategoriaRepository(conn).crear(
         payload.nombre,
         payload.agencia_uuid,
+        payload.icono,
     )
     LogAccesoRepository.registrar_en_background(
         usuario_correo=usuario.correo,
@@ -61,5 +64,25 @@ async def crear_categoria(
             "nombre": categoria.nombre,
             "agencia_uuid": payload.agencia_uuid,
         },
+    )
+    return categoria
+
+
+@router.put("/{categoria_uuid}/icono", response_model=CategoriaResponse)
+async def cambiar_icono_categoria(
+    categoria_uuid: UUID,
+    payload: CategoriaIconoUpdate,
+    conn: asyncpg.Connection = Depends(get_connection),
+    usuario: UsuarioEnSesion = Depends(require_role("admin")),
+):
+    categoria = await CategoriaRepository(conn).cambiar_icono(
+        str(categoria_uuid), payload.icono
+    )
+    if categoria is None:
+        raise RecursoNoEncontradoError(f"No existe categoría con uuid {categoria_uuid}")
+    LogAccesoRepository.registrar_en_background(
+        usuario_correo=usuario.correo,
+        accion="CAMBIAR_ICONO_CATEGORIA" if payload.icono else "QUITAR_ICONO_CATEGORIA",
+        detalles={"categoria_uuid": categoria.uuid, "nombre": categoria.nombre},
     )
     return categoria

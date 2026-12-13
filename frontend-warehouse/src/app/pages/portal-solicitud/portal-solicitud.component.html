@@ -27,9 +27,15 @@
             [attr.aria-label]="tab.label"
             [title]="tab.label"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path [attr.d]="trazoCategoria[tab.icono]" />
-            </svg>
+            @if (tab.trazoPropio) {
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" [attr.d]="tab.trazoPropio" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path [attr.d]="trazoCategoria[tab.icono]" />
+              </svg>
+            }
             <span>{{ tab.label }}</span>
           </button>
         }
