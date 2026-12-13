@@ -20,6 +20,24 @@ Las empresas, personas y equipos que aparecen son ficticios.
 - **Roles**: administrador, bodeguero, líder y colaborador, cada uno limitado a
   su agencia.
 
+## Capturas
+
+**Inventario.** Existencias por estado y agencia, con los últimos movimientos.
+
+![Panel de inventario con totales por estado, gráfico y movimientos recientes](docs/capturas/inventario.png)
+
+**Movimientos.** Préstamos activos, por vencer y vencidos, y las solicitudes que esperan decisión.
+
+![Panel de movimientos con las entregas activas y el flujo de solicitudes](docs/capturas/movimientos.png)
+
+| Solicitar un equipo | Equipo del líder |
+|---|---|
+| ![Catálogo de equipos disponibles para solicitar](docs/capturas/solicitar.png) | ![Integrantes de las cuadrillas y los equipos que tienen](docs/capturas/mi-equipo.png) |
+
+| Acceso | En el móvil |
+|---|---|
+| ![Pantalla de inicio de sesión](docs/capturas/acceso.png) | ![Existencias y equipo del líder en un teléfono](docs/capturas/movil.png) |
+
 ## Ponerlo en marcha
 
 Solo necesitas [Docker](https://www.docker.com/products/docker-desktop/).
@@ -130,6 +148,7 @@ backend-warehouse/    API: rutas, servicios, repositorios con SQL y pruebas
   database/           los tres ficheros SQL
   docs/               diccionario de las tablas
 frontend-warehouse/   aplicación Angular
+docs/capturas/        imágenes de este README
 ```
 
 Las decisiones de diseño del backend están en [backend-warehouse/README.md](backend-warehouse/README.md).

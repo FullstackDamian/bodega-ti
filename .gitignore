@@ -1,4 +1,70 @@
-# Contraseña de la base y clave de firma
+# --- Credenciales ---------------------------------------------------------
+# Solo se versiona la plantilla, que no lleva valores.
 .env
 .env.*
+*.env
 !.env.example
+.envrc
+secrets/
+credenciales*/
+credentials*
+*secret*.json
+service-account*.json
+.npmrc
+.pypirc
+.netrc
+.pgpass
+
+# Claves y certificados
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.ppk
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+
+# --- Datos ----------------------------------------------------------------
+# Exportaciones y copias de la base: pueden llevar datos de personas.
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.dump
+*.bak
+*.backup
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+backups/
+dumps/
+
+# Los unicos SQL del proyecto son los que crean la base.
+*.sql
+!/backend-warehouse/database/*.sql
+
+# Documentos y ficheros subidos o generados por la aplicacion
+*.pdf
+*.zip
+*.rar
+*.7z
+uploads/
+
+# --- Entorno de trabajo ---------------------------------------------------
+node_modules/
+venv/
+.venv/
+__pycache__/
+dist/
+.angular/
+coverage/
+*.log
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
