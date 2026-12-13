@@ -6,7 +6,9 @@
 #   docker compose down -v           parar y BORRAR la base y las fotos
 #
 # La primera vez que arranca, la base crea el esquema, los catalogos y los datos
-# de demostracion de backend/database.
+# de demostracion de backend-warehouse/database.
+
+name: bodega-ti
 
 services:
   db:
@@ -24,7 +26,7 @@ services:
       # el volumen se monta un nivel mas arriba que antes (sin `/data`).
       - db-data:/var/lib/postgresql
       # Se ejecutan por orden de nombre y SOLO con el volumen vacio.
-      - ./backend/database:/docker-entrypoint-initdb.d:ro
+      - ./backend-warehouse/database:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Por TCP: durante la carga inicial el servidor solo escucha en el socket
       # local, asi que esto no da «listo» hasta que los scripts han terminado.
@@ -36,7 +38,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./backend-warehouse
     env_file:
       # El .env que ya usa el backend en desarrollo, no una copia. Duplicar un
       # fichero con la contrasena de la base y la clave de firma solo multiplica
@@ -66,7 +68,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./frontend-warehouse
     ports:
       - "127.0.0.1:8080:80"
     depends_on:

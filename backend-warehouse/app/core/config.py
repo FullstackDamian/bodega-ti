@@ -65,7 +65,7 @@ class Settings(BaseSettings):
 
     # --- Evidencia devolución (carpeta del frontend, no BD) ---
     # Ruta a public/images del front (relativa al cwd del backend o absoluta).
-    DEVOLUCION_IMAGES_DIR: str = "../frontend/public/images"
+    DEVOLUCION_IMAGES_DIR: str = "../frontend-warehouse/public/images"
     # Tamaño máx. por imagen (bytes). Alineado al front (~2.5 MB).
     UPLOAD_MAX_BYTES: int = 2_621_440
 

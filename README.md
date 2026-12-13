@@ -73,9 +73,9 @@ Sirve cualquier PostgreSQL 14 o superior:
 
    | Fichero | Qué crea |
    |---|---|
-   | [`01_esquema.sql`](backend/database/01_esquema.sql) | Tablas, restricciones, índices y vistas |
-   | [`02_catalogos.sql`](backend/database/02_catalogos.sql) | Roles, estados y tipos de asignación. Obligatorio |
-   | [`03_datos_demo.sql`](backend/database/03_datos_demo.sql) | Datos ficticios y cuentas de demostración. Opcional |
+   | [`01_esquema.sql`](backend-warehouse/database/01_esquema.sql) | Tablas, restricciones, índices y vistas |
+   | [`02_catalogos.sql`](backend-warehouse/database/02_catalogos.sql) | Roles, estados y tipos de asignación. Obligatorio |
+   | [`03_datos_demo.sql`](backend-warehouse/database/03_datos_demo.sql) | Datos ficticios y cuentas de demostración. Opcional |
 
 3. Pon en `.env` el host, el puerto (normalmente `5432`) y el usuario de tu
    servidor, y arranca la aplicación como se explica en «Desarrollo».
@@ -96,7 +96,7 @@ Con Python 3.12 y Node 20, para que los cambios se vean al guardar:
 ```bash
 docker compose up -d --wait db   # omítelo si usas tu propio PostgreSQL
 
-cd backend
+cd backend-warehouse
 python -m venv venv
 venv\Scripts\activate            # source venv/bin/activate en Linux o Mac
 pip install -r requirements-dev.txt
@@ -106,7 +106,7 @@ uvicorn app.main:app --port 8000
 En otra terminal:
 
 ```bash
-cd frontend
+cd frontend-warehouse
 npm install
 npm start
 ```
@@ -117,8 +117,8 @@ La web queda en <http://localhost:4200> y la documentación de la API en
 ### Pruebas
 
 ```bash
-cd backend && pytest       # usa la base, con los datos de demostración
-cd frontend && npm test
+cd backend-warehouse && pytest       # usa la base, con los datos de demostración
+cd frontend-warehouse && npm test
 ```
 
 Las del backend revierten todo lo que escriben.
@@ -126,13 +126,13 @@ Las del backend revierten todo lo que escriben.
 ## Estructura
 
 ```
-backend/    API: rutas, servicios, repositorios con SQL y pruebas
-  database/ los tres ficheros SQL
-  docs/     diccionario de las tablas
-frontend/   aplicación Angular
+backend-warehouse/    API: rutas, servicios, repositorios con SQL y pruebas
+  database/           los tres ficheros SQL
+  docs/               diccionario de las tablas
+frontend-warehouse/   aplicación Angular
 ```
 
-Las decisiones de diseño del backend están en [backend/README.md](backend/README.md).
+Las decisiones de diseño del backend están en [backend-warehouse/README.md](backend-warehouse/README.md).
 
 ## Limitaciones conocidas
 
