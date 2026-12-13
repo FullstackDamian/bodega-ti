@@ -107,6 +107,76 @@ docker compose down -v
 docker compose up -d --build
 ```
 
+## Códigos QR
+
+Cada equipo puede llevar una etiqueta QR. Al escanearla con el teléfono se abre
+la ficha del equipo, después de iniciar sesión.
+
+### Por qué no sirve `localhost`
+
+- **El QR guarda una dirección web.** En el teléfono, `localhost` es el propio
+  teléfono y no tu equipo, así que la aplicación no genera etiquetas con esa
+  dirección.
+- **La cámara exige HTTPS.** Los navegadores la bloquean en páginas `http://`
+  abiertas con una IP.
+
+El arranque normal solo es visible en tu equipo y va por HTTP. Para usar los QR
+hay que levantar la aplicación en **modo red local**.
+
+### Configurarlo
+
+1. Conecta el equipo y el teléfono a la **misma red**.
+
+2. Averigua la IP de tu equipo: `ipconfig` en Windows (la «Dirección IPv4»),
+   `ip addr` en Linux o `ipconfig getifaddr en0` en Mac. Será parecida a
+   `192.168.1.20`.
+
+3. Levanta la aplicación en modo red local. Crea un certificado la primera vez y
+   no hay que editar ningún fichero:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
+   ```
+
+4. **En tu equipo**, abre `https://TU-IP:8443` (con tu IP, no con `localhost`).
+   El navegador avisará de que la conexión no es privada, porque el certificado
+   es propio: elige «Configuración avanzada» y continúa.
+
+5. Entra como bodeguero o administrador y ve a **Configuración → QR**. En «URL
+   base» debe aparecer `https://TU-IP:8443`; si no, pulsa **Usar origen de esta
+   pestaña**.
+
+6. Elige un equipo, pulsa **Generar código QR** y descarga la etiqueta.
+
+7. Escanéala con la cámara del teléfono. La primera vez también tendrás que
+   aceptar allí el aviso del certificado.
+
+También se puede escanear desde la propia aplicación, en **Leer / verificar** o
+al solicitar un equipo.
+
+### Volver al modo normal
+
+```bash
+docker compose up -d
+```
+
+El modo red local deja la aplicación al alcance de cualquiera en tu red, y las
+cuentas de demostración tienen la contraseña a la vista. Úsalo en una red de
+confianza y ciérralo al terminar.
+
+### Si algo falla
+
+| Qué ocurre | Qué hacer |
+|---|---|
+| El teléfono no abre la página | Comprueba que está en la misma wifi, sin datos móviles ni VPN. Las redes de invitados suelen aislar los dispositivos |
+| Se abre en tu equipo pero no en el teléfono | El firewall bloquea el puerto. En Windows, permite **Docker Desktop Backend** en «Permitir una aplicación a través de Firewall» |
+| La cámara no arranca | La dirección debe empezar por `https://`, y el navegador debe tener permiso de cámara |
+| Las etiquetas dejaron de funcionar | Cambió la IP de tu equipo, y cada etiqueta lleva la que tenía al crearse. Reserva una IP fija en el router o vuelve a generarlas |
+| El puerto 8443 está ocupado | Añade `LAN_PORT=9443` al `.env` y usa ese puerto en la dirección |
+
+Para etiquetas definitivas conviene un servidor con dominio y certificado
+propios: la dirección no cambia y no aparece ningún aviso.
+
 ## Desarrollo
 
 Con Python 3.12 y Node 20, para que los cambios se vean al guardar:

@@ -110,7 +110,7 @@ export function mensajeErrorCamara(): string {
   if (!puedeUsarCamaraEnEsteOrigen()) {
     return (
       'El navegador bloquea la cámara en HTTP con IP de red. ' +
-      'Abre la app con HTTPS (npm run start:lan) o usa localhost en este mismo dispositivo.'
+      'Abre la app con HTTPS (README, sección «Códigos QR») o usa localhost en este mismo dispositivo.'
     );
   }
   return 'No se pudo acceder a la cámara. Revisa los permisos del navegador.';

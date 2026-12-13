@@ -446,13 +446,13 @@ export class QrCodigosComponent implements OnInit, OnDestroy {
   guardarOrigenPublico(): void {
     const origin = this.origenPublico().trim().replace(/\/$/, '');
     if (!origin) {
-      this.errorGeneracion.set('Indica un origen válido, por ejemplo https://192.168.1.20:4200');
+      this.errorGeneracion.set('Indica un origen válido, por ejemplo https://192.168.1.20:8443');
       return;
     }
     try {
       new URL(origin);
     } catch {
-      this.errorGeneracion.set('URL inválida. Usa el formato https://IP:4200');
+      this.errorGeneracion.set('URL inválida. Usa el formato https://IP:8443');
       return;
     }
     setQrPublicOrigin(origin);
@@ -474,13 +474,13 @@ export class QrCodigosComponent implements OnInit, OnDestroy {
     const origin = this.origenPublico().trim() || getQrPublicOrigin();
     if (isLoopbackOrigin(origin)) {
       this.avisoOrigen.set(
-        'Este origen es localhost: el teléfono no podrá abrirlo. Pon la IP de tu PC con HTTPS, ej. https://192.168.x.x:4200 (npm run start:lan).'
+        'Este origen es localhost: el teléfono no podrá abrirlo. Pon la IP de tu PC con HTTPS, ej. https://192.168.x.x:8443 (README, sección «Códigos QR»).'
       );
       return;
     }
     if (origin.startsWith('http://') && !isLoopbackOrigin(origin)) {
       this.avisoOrigen.set(
-        'Con HTTP en IP de red el navegador del teléfono bloqueará la cámara. Prefiere HTTPS (npm run start:lan).'
+        'Con HTTP en IP de red el navegador del teléfono bloqueará la cámara. Usa HTTPS (README, sección «Códigos QR»).'
       );
       return;
     }
