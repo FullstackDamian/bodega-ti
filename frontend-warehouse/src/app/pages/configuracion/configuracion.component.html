@@ -601,7 +601,9 @@
                       </label>
                       <div class="cfg-icono-nuevo">
                         @if (iconoNuevaCategoria(); as icono) {
-                          <i class="inv-icono-propio cfg-icono" [style.mask-image]="'url(' + icono + ')'" aria-hidden="true"></i>
+                          <svg class="cfg-icono" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" [attr.d]="icono" />
+                          </svg>
                         }
                         <label class="cfg-row-btn cfg-icono-btn">
                           {{ iconoNuevaCategoria() ? 'Cambiar icono' : 'Elegir icono (opcional)' }}
@@ -638,8 +640,9 @@
 
                 @if (canGestionarUsuarios()) {
                   <p class="cfg-desc">
-                    El icono sirve en PNG, SVG, WebP o JPG. Se guarda solo su silueta, para que tome
-                    el color del menú en modo claro y oscuro. Mejor un dibujo simple con fondo transparente.
+                    El icono sirve en PNG, SVG, WebP o JPG. Se convierte en un trazo, como los
+                    demás del menú, y toma su color en modo claro y oscuro. Mejor un dibujo simple con
+                    fondo transparente.
                   </p>
                 }
                 @if (categoriasConSubs().length === 0) {
@@ -649,8 +652,10 @@
                     @for (c of categoriasConSubs(); track c.uuid) {
                       <li class="cfg-cat-list__item">
                         <div class="cfg-cat-list__head">
-                          @if (c.mascara) {
-                            <i class="inv-icono-propio cfg-icono" [style.mask-image]="c.mascara" aria-hidden="true"></i>
+                          @if (c.icono) {
+                            <svg class="cfg-icono" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path fill-rule="evenodd" [attr.d]="c.icono" />
+                            </svg>
                           } @else {
                             <svg class="cfg-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                               <path [attr.d]="c.trazo" />
@@ -660,7 +665,7 @@
                           @if (canGestionarUsuarios()) {
                             <div class="cfg-row-actions">
                               <label class="cfg-row-btn cfg-icono-btn" [class.is-disabled]="guardandoIcono() === c.uuid">
-                                {{ guardandoIcono() === c.uuid ? 'Guardando…' : c.mascara ? 'Cambiar icono' : 'Subir icono' }}
+                                {{ guardandoIcono() === c.uuid ? 'Guardando…' : c.icono ? 'Cambiar icono' : 'Subir icono' }}
                                 <input
                                   type="file"
                                   class="cfg-icono-input"
@@ -670,13 +675,13 @@
                                   (change)="subirIcono(c, $event)"
                                 />
                               </label>
-                              @if (c.mascara) {
+                              @if (c.icono) {
                                 <button
                                   type="button"
                                   class="cfg-row-btn"
                                   [disabled]="guardandoIcono() !== null"
                                   [attr.aria-label]="'Quitar icono de ' + c.nombre"
-                                  (click)="quitarIcono(c)"
+                                  (click)="cambiarIcono(c, null)"
                                 >
                                   Quitar
                                 </button>

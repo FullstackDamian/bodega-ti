@@ -1,8 +1,8 @@
 export interface Categoria {
   uuid: string;
   nombre: string;
-  /** Icono que le hayan subido. Sin él se usa el que sale de su nombre. */
-  icono_url?: string | null;
+  /** Trazo de su icono propio. Sin él se usa el que sale de su nombre. */
+  icono?: string | null;
 }
 
 export interface Subcategoria {

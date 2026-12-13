@@ -1,15 +1,8 @@
 from app.repositories.base import BaseRepository
 from app.schemas.categoria import CategoriaResponse
-from app.services import categoria_icono_storage
 
 
 class CategoriaRepository(BaseRepository):
-    @staticmethod
-    def _respuesta(datos: dict) -> CategoriaResponse:
-        return CategoriaResponse(
-            **datos, icono_url=categoria_icono_storage.ruta_publica(datos["uuid"])
-        )
-
     async def obtener_agencia_uuid(self, categoria_uuid: str) -> str | None:
         row = await self.conn.fetchrow(
             f"SELECT agencia_uuid FROM {self.SCHEMA}.categoria WHERE uuid = $1",
@@ -27,7 +20,7 @@ class CategoriaRepository(BaseRepository):
         if unicas:
             rows = await self.conn.fetch(
                 f"""
-                SELECT DISTINCT ON (nombre) uuid, nombre
+                SELECT DISTINCT ON (nombre) uuid, nombre, icono
                 FROM {self.SCHEMA}.categoria
                 WHERE (agencia_uuid = $1 OR $1 IS NULL)
                 ORDER BY nombre, uuid
@@ -37,30 +30,47 @@ class CategoriaRepository(BaseRepository):
         else:
             rows = await self.conn.fetch(
                 f"""
-                SELECT uuid, nombre
+                SELECT uuid, nombre, icono
                 FROM {self.SCHEMA}.categoria
                 WHERE (agencia_uuid = $1 OR $1 IS NULL)
                 ORDER BY nombre
                 """,
                 agencia_uuid,
             )
-        return [self._respuesta(self._to_dict(r)) for r in rows]
+        return [CategoriaResponse(**self._to_dict(r)) for r in rows]
 
     async def obtener_por_uuid(self, categoria_uuid: str) -> CategoriaResponse | None:
         row = await self.conn.fetchrow(
-            f"SELECT uuid, nombre FROM {self.SCHEMA}.categoria WHERE uuid = $1",
+            f"SELECT uuid, nombre, icono FROM {self.SCHEMA}.categoria WHERE uuid = $1",
             categoria_uuid,
         )
-        return self._respuesta(self._to_dict(row)) if row else None
+        return CategoriaResponse(**self._to_dict(row)) if row else None
 
-    async def crear(self, nombre: str, agencia_uuid: str) -> CategoriaResponse:
+    async def crear(
+        self, nombre: str, agencia_uuid: str, icono: str | None = None
+    ) -> CategoriaResponse:
         row = await self.conn.fetchrow(
             f"""
-            INSERT INTO {self.SCHEMA}.categoria (nombre, agencia_uuid)
-            VALUES ($1, $2)
-            RETURNING uuid, nombre
+            INSERT INTO {self.SCHEMA}.categoria (nombre, agencia_uuid, icono)
+            VALUES ($1, $2, $3)
+            RETURNING uuid, nombre, icono
             """,
             nombre,
             agencia_uuid,
+            icono,
         )
-        return self._respuesta(self._to_dict(row))
+        return CategoriaResponse(**self._to_dict(row))
+
+    async def cambiar_icono(
+        self, categoria_uuid: str, icono: str | None
+    ) -> CategoriaResponse | None:
+        row = await self.conn.fetchrow(
+            f"""
+            UPDATE {self.SCHEMA}.categoria SET icono = $2
+            WHERE uuid = $1
+            RETURNING uuid, nombre, icono
+            """,
+            categoria_uuid,
+            icono,
+        )
+        return CategoriaResponse(**self._to_dict(row)) if row else None

@@ -1,63 +1,55 @@
-"""El icono propio de una categoría: qué se acepta y qué queda en disco."""
+"""El icono propio de una categoría es un trazo, y nada más que un trazo."""
 
 from __future__ import annotations
 
-import base64
-import struct
-from uuid import uuid4
-
+import asyncpg
 import pytest
+from pydantic import ValidationError
 
-from app.core.exceptions import AppError
-from app.services import categoria_icono_storage as iconos
+from app.core.config import settings
+from app.repositories.categoria_repository import CategoriaRepository
+from app.schemas.categoria import CategoriaCreate, CategoriaIconoUpdate
 
+TRAZO = "M1 1L23 1 23 23.5 1 23ZM5 5L5 9 9 9Z"
 
-def _png(ancho: int = 128, alto: int = 128, relleno: bytes = b"") -> str:
-    """Solo la cabecera, que es lo que se comprueba."""
-    datos = b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", ancho, alto) + relleno
-    return "data:image/png;base64," + base64.b64encode(datos).decode()
-
-
-@pytest.fixture(autouse=True)
-def carpeta(tmp_path, monkeypatch):
-    monkeypatch.setattr(iconos, "images_root", lambda: tmp_path)
-    return tmp_path
-
-
-def test_guardar_cambiar_y_quitar(carpeta):
-    uuid = str(uuid4())
-    assert iconos.ruta_publica(uuid) is None
-    primera = iconos.guardar(uuid, _png())
-    assert iconos.ruta_publica(uuid) == primera
-    assert (carpeta / primera.removeprefix("images/")).is_file()
-
-    segunda = iconos.guardar(uuid, _png(relleno=b"otro"))
-    assert segunda != primera, "si la ruta no cambia, el navegador enseña el viejo"
-    assert len(list(carpeta.rglob("*.png"))) == 1
-
-    iconos.quitar(uuid)
-    assert iconos.ruta_publica(uuid) is None
+NO_VALIDOS = {
+    "html": 'M1 1Z"/><script>alert(1)</script>',
+    "imagen": "data:image/png;base64,iVBORw0KGgo=",
+    "direccion": "https://example.com/icono.svg",
+    "sin-cerrar": "M1 1L2 2",
+    "salto-de-linea": "M1 1L2 2Z\n",
+    "vacio": "",
+    "enorme": "M" + "1 " * 4000 + "Z",
+}
 
 
-@pytest.mark.parametrize(
-    "imagen",
-    [
-        "data:image/svg+xml;base64,PHN2Zy8+",
-        "data:image/png;base64,PHN2Zy8+",
-        "data:image/png;base64,no-es-base64",
-        _png(ancho=4000),
-        _png(alto=0),
-        _png(relleno=b"x" * 110_000),
-    ],
-    ids=["svg", "png-falso", "ilegible", "enorme", "sin-alto", "pesado"],
-)
-def test_lo_que_no_es_un_png_pequeno_no_se_guarda(carpeta, imagen):
-    uuid = str(uuid4())
-    with pytest.raises(AppError):
-        iconos.guardar(uuid, imagen)
-    assert iconos.ruta_publica(uuid) is None
+async def test_se_crea_se_cambia_y_se_quita(conexion, agencia):
+    repo = CategoriaRepository(conexion)
+    creada = await repo.crear("Categoría de prueba", agencia, TRAZO)
+    assert creada.icono == TRAZO
+    assert (await repo.cambiar_icono(creada.uuid, "M0 0L9 9 0 9Z")).icono == "M0 0L9 9 0 9Z"
+    lista = {c.uuid: c.icono for c in await repo.listar(agencia_uuid=agencia)}
+    assert lista[creada.uuid] == "M0 0L9 9 0 9Z"
+    assert (await repo.cambiar_icono(creada.uuid, None)).icono is None
+    assert (await repo.obtener_por_uuid(creada.uuid)).icono is None
 
 
-def test_no_se_puede_escribir_fuera_de_su_carpeta():
-    with pytest.raises(ValueError):
-        iconos.guardar("../../fuera", _png())
+async def test_el_icono_es_opcional(conexion, agencia):
+    assert (await CategoriaRepository(conexion).crear("Sin icono", agencia)).icono is None
+
+
+@pytest.mark.parametrize("icono", NO_VALIDOS.values(), ids=NO_VALIDOS.keys())
+async def test_ni_la_api_ni_la_base_aceptan_otra_cosa(conexion, agencia, savepoint, icono):
+    with pytest.raises(ValidationError):
+        CategoriaIconoUpdate(icono=icono)
+    with pytest.raises(ValidationError):
+        CategoriaCreate(nombre="X", agencia_uuid=agencia, icono=icono)
+    # Y si alguien escribe sin pasar por la API, lo para la propia tabla.
+    async with savepoint():
+        with pytest.raises(asyncpg.CheckViolationError):
+            await conexion.execute(
+                f"INSERT INTO {settings.DB_SCHEMA}.categoria (nombre, agencia_uuid, icono) "
+                "VALUES ('X', $1, $2)",
+                agencia,
+                icono,
+            )

@@ -27,8 +27,10 @@
             [attr.aria-label]="cat.label"
             [title]="cat.label"
           >
-            @if (cat.mascara) {
-              <i class="inv-icono-propio" [style.mask-image]="cat.mascara" aria-hidden="true"></i>
+            @if (cat.trazoPropio) {
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" [attr.d]="cat.trazoPropio" />
+              </svg>
             } @else {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path [attr.d]="trazoCategoria[cat.icono]" />

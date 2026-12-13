@@ -131,17 +131,6 @@
   flex-shrink: 0;
 }
 
-// Icono subido para una categoría: solo aporta la silueta, y toma el color del
-// botón igual que los dibujados con trazo.
-.inv-icono-propio {
-  display: block;
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
-  background: currentColor;
-  mask: center / contain no-repeat;
-}
-
 .inv-rail__btn {
   display: flex;
   flex-direction: column;

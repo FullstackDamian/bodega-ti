@@ -66,23 +66,19 @@ export interface RailCategoria {
   uuid: string;
   label: string;
   icono: IconoCategoria;
-  /** Valor de `mask-image` de su icono subido, o null si usa el de siempre. */
-  mascara: string | null;
-}
-
-export function mascaraDeIcono(ruta: string | null | undefined): string | null {
-  return ruta ? `url("/${ruta}")` : null;
+  /** Trazo relleno de su icono propio, o null si usa el de siempre. */
+  trazoPropio: string | null;
 }
 
 export function construirRailCategorias(
-  categorias: readonly { uuid: string; nombre: string; icono_url?: string | null }[],
+  categorias: readonly { uuid: string; nombre: string; icono?: string | null }[],
 ): RailCategoria[] {
   return categorias
     .map((c) => ({
       uuid: c.uuid,
       label: etiquetaCategoria(c.nombre),
       icono: iconoDeCategoria(c.nombre),
-      mascara: mascaraDeIcono(c.icono_url),
+      trazoPropio: c.icono ?? null,
     }))
     .sort((a, b) => compararPorIcono(a.icono, b.icono));
 }

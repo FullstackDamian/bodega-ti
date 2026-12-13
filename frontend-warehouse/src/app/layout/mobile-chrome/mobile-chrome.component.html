@@ -138,8 +138,10 @@
           [class.is-active]="item.active"
           (click)="item.run()"
         >
-          @if (item.mascara) {
-            <i class="mchrome__icono-propio" [style.mask-image]="item.mascara" aria-hidden="true"></i>
+          @if (item.trazoPropio) {
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" [attr.d]="item.trazoPropio" />
+            </svg>
           } @else {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath(item.icon)" />

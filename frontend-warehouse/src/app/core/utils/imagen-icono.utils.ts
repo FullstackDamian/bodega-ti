@@ -1,9 +1,11 @@
+import { trazarSilueta } from './trazo-icono.utils';
+
 /**
  * Convierte la imagen que elige el usuario en un icono para el menú.
  *
  * Los iconos del menú cambian de color solos: gris, blanco al seleccionarlos,
- * claro u oscuro según el tema. Para que uno subido haga lo mismo se guarda solo
- * su SILUETA —la transparencia— y el color lo pone la pantalla.
+ * claro u oscuro según el tema. Para que uno propio haga lo mismo se toma solo
+ * su SILUETA y se pasa a trazo; el color lo pone la pantalla.
  */
 const LADO = 128;
 const MARGEN = 6;
@@ -57,8 +59,8 @@ export function extraerSilueta(
   return x1 < 0 ? null : { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
 }
 
-/** Devuelve el icono como data URL PNG. Rechaza con un mensaje para mostrar. */
-export async function imagenAIcono(archivo: File): Promise<string> {
+/** Devuelve el trazo del icono. Rechaza con un mensaje para mostrar. */
+export async function imagenATrazo(archivo: File): Promise<string> {
   if (!FORMATOS_ICONO.split(',').includes(archivo.type)) {
     throw new Error('Elige una imagen PNG, SVG, WebP o JPG.');
   }
@@ -96,7 +98,15 @@ export async function imagenAIcono(archivo: File): Promise<string> {
     dw,
     dh,
   );
-  return salida.canvas.toDataURL('image/png');
+  const { data } = salida.ctx.getImageData(0, 0, LADO, LADO);
+  const trazo = trazarSilueta(
+    data.filter((_, i) => i % 4 === 3),
+    LADO,
+  );
+  if (!trazo) {
+    throw new Error('El dibujo tiene demasiado detalle para un icono. Prueba con uno más simple.');
+  }
+  return trazo;
 }
 
 function lienzo(ancho: number, alto: number) {

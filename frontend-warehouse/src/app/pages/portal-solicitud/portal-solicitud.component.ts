@@ -66,7 +66,7 @@ interface TabCategoria {
   id: string | 'todos';
   label: string;
   icono: MobileNavIcon;
-  mascara?: string | null;
+  trazoPropio?: string | null;
 }
 
 @Component({
@@ -178,7 +178,7 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
           id: String(tab.id),
           label: tab.label,
           icon: tab.icono,
-          mascara: tab.mascara,
+          trazoPropio: tab.trazoPropio,
           active: paso === 'seleccion' && catActiva === tab.id,
           run: () => this.setCategoria(tab.id),
         })),
@@ -224,7 +224,7 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
       id: c.uuid,
       label: c.label,
       icono: c.icono,
-      mascara: c.mascara,
+      trazoPropio: c.trazoPropio,
     })),
   ]);
 

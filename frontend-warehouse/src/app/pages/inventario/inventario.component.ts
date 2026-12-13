@@ -372,7 +372,7 @@ export class InventarioComponent implements OnInit, OnDestroy {
             id: cat.uuid,
             label: cat.label,
             icon: cat.icono,
-            mascara: cat.mascara,
+            trazoPropio: cat.trazoPropio,
             active: vista === cat.uuid,
             run: () => this.setVistaPanel(cat.uuid),
           })),

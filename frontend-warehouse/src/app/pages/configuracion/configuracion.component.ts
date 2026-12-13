@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { Observable, catchError, finalize, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, finalize, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { UsuarioApi, AgenciaApi, AgenciaConfigApi } from '../../core/models/usuario-admin.model';
 import { Articulo } from '../../core/models/articulo.model';
@@ -30,9 +30,8 @@ import { CategoriaApiService } from '../../core/services/categoria-api.service';
 import {
   TRAZO_CATEGORIA,
   iconoDeCategoria,
-  mascaraDeIcono,
 } from '../../core/utils/categoria-icono.utils';
-import { FORMATOS_ICONO, imagenAIcono } from '../../core/utils/imagen-icono.utils';
+import { FORMATOS_ICONO, imagenATrazo } from '../../core/utils/imagen-icono.utils';
 import { ConfiguracionNavService } from '../../core/services/configuracion-nav.service';
 import { CuadrillaApiService } from '../../core/services/cuadrilla-api.service';
 import { LiderApiService } from '../../core/services/lider-api.service';
@@ -475,7 +474,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   nuevaCategoria = { nombre: '' };
   readonly formatosIcono = FORMATOS_ICONO;
-  /** Icono elegido para la categoría que se va a crear, ya convertido. */
+  /** Icono elegido para la categoría que se va a crear, ya en trazo. */
   readonly iconoNuevaCategoria = signal<string | null>(null);
   /** Uuid de la categoría cuyo icono se está guardando. */
   readonly guardandoIcono = signal<string | null>(null);
@@ -515,7 +514,6 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     const subs = this.subcategoriasApi();
     return this.categoriasApi().map((c) => ({
       ...c,
-      mascara: mascaraDeIcono(c.icono_url),
       trazo: TRAZO_CATEGORIA[iconoDeCategoria(c.nombre)],
       subcategorias: subs.filter((s) => s.categoria_uuid === c.uuid),
     }));
@@ -1454,16 +1452,14 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     this.guardandoCatalogo.set(true);
     this.errorCategorias.set(null);
     this.categoriaApi
-      .crearCategoria({ nombre, agencia_uuid: agenciaUuid })
+      .crearCategoria({ nombre, agencia_uuid: agenciaUuid, icono: this.iconoNuevaCategoria() })
       .pipe(finalize(() => this.guardandoCatalogo.set(false)))
       .subscribe({
         next: (creada) => {
           this.categoriasApi.update((list) => [...list, creada]);
           this.nuevaCategoria = { nombre: '' };
           this.notificarExito(`Categoría «${creada.nombre}» creada.`);
-          const icono = this.iconoNuevaCategoria();
           this.iconoNuevaCategoria.set(null);
-          if (icono) this.guardarIcono(creada, icono);
         },
         error: (err) => this.errorCategorias.set(this.parseApiError(err)),
       });
@@ -1476,40 +1472,28 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   async subirIcono(categoria: Categoria, evento: Event): Promise<void> {
     const icono = await this.leerIcono(evento);
-    if (icono) this.guardarIcono(categoria, icono);
+    if (icono) this.cambiarIcono(categoria, icono);
   }
 
-  quitarIcono(categoria: Categoria): void {
-    this.aplicarIcono(
-      categoria,
-      this.categoriaApi.quitarIcono(categoria.uuid),
-      `«${categoria.nombre}» vuelve a su icono de siempre.`,
-    );
-  }
-
-  private guardarIcono(categoria: Categoria, icono: string): void {
-    this.aplicarIcono(
-      categoria,
-      this.categoriaApi.guardarIcono(categoria.uuid, icono),
-      `Icono de «${categoria.nombre}» guardado.`,
-    );
-  }
-
-  private aplicarIcono(
-    categoria: Categoria,
-    peticion: Observable<Categoria>,
-    exito: string,
-  ): void {
+  /** Con null se quita y vuelve al que sale de su nombre. */
+  cambiarIcono(categoria: Categoria, icono: string | null): void {
     this.guardandoIcono.set(categoria.uuid);
-    peticion.pipe(finalize(() => this.guardandoIcono.set(null))).subscribe({
-      next: (guardada) => {
-        this.categoriasApi.update((list) =>
-          list.map((c) => (c.uuid === guardada.uuid ? guardada : c)),
-        );
-        this.notificarExito(exito);
-      },
-      error: (err) => this.notificarError(this.parseApiError(err)),
-    });
+    this.categoriaApi
+      .cambiarIcono(categoria.uuid, icono)
+      .pipe(finalize(() => this.guardandoIcono.set(null)))
+      .subscribe({
+        next: (guardada) => {
+          this.categoriasApi.update((list) =>
+            list.map((c) => (c.uuid === guardada.uuid ? guardada : c)),
+          );
+          this.notificarExito(
+            icono
+              ? `Icono de «${categoria.nombre}» guardado.`
+              : `«${categoria.nombre}» vuelve a su icono de siempre.`,
+          );
+        },
+        error: (err) => this.notificarError(this.parseApiError(err)),
+      });
   }
 
   /** Convierte el archivo elegido. Si no sirve, avisa y devuelve null. */
@@ -1520,7 +1504,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     input.value = '';
     if (!archivo) return null;
     try {
-      return await imagenAIcono(archivo);
+      return await imagenATrazo(archivo);
     } catch (err) {
       this.notificarError(err instanceof Error ? err.message : 'No se pudo leer la imagen.');
       return null;
