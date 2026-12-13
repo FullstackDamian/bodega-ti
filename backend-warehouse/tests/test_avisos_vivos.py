@@ -330,3 +330,95 @@ def test_todo_lo_que_decide_bodega_avisa_al_lider():
         assert "NotificacionRepository" in fuente, (
             f"«{nombre}» decide algo que el líder pidió y no le avisa"
         )
+
+
+# --------------------------------------------------------------------------
+# La escucha se recupera sola
+# --------------------------------------------------------------------------
+
+
+async def _hasta(condicion, segundos: float = 5.0) -> bool:
+    for _ in range(int(segundos / 0.05)):
+        if condicion():
+            return True
+        await asyncio.sleep(0.05)
+    return False
+
+
+async def test_si_se_corta_la_escucha_se_recupera_sola(monkeypatch):
+    """Un reinicio de Postgres dejaba el tiempo real apagado para siempre."""
+    monkeypatch.setattr(avisos_vivos, "ESPERAS_S", (0.1,))
+    socket = SocketFalso()
+    avisos_vivos.registrar("u-corte", socket)
+    emisor = await _conectar()
+    await avisos_vivos.empezar_a_escuchar()
+    try:
+        primera = avisos_vivos._escucha
+        await emisor.execute(
+            "SELECT pg_terminate_backend($1)", primera.get_server_pid()
+        )
+        assert await _hasta(
+            lambda: avisos_vivos.escuchando() and avisos_vivos._escucha is not primera
+        ), "no volvió a conectarse"
+        # Al volver, todos miran de nuevo: lo publicado en el corte se perdió.
+        assert await _hasta(lambda: {"tipo": "novedad"} in socket.enviados)
+
+        await avisos_vivos.avisar(emisor, "u-corte", "aprobacion")
+        assert await _hasta(lambda: {"tipo": "aprobacion"} in socket.enviados)
+    finally:
+        await avisos_vivos.dejar_de_escuchar()
+        avisos_vivos.olvidar("u-corte", socket)
+        await emisor.close()
+    assert not avisos_vivos.escuchando()
+
+
+async def test_si_la_base_no_esta_al_arrancar_se_sigue_intentando(monkeypatch):
+    monkeypatch.setattr(avisos_vivos, "ESPERAS_S", (0.1,))
+    abrir, intentos = avisos_vivos._abrir_escucha, []
+
+    async def falla_dos_veces(perdida):
+        intentos.append(1)
+        if len(intentos) < 3:
+            raise OSError("la base aún no responde")
+        return await abrir(perdida)
+
+    monkeypatch.setattr(avisos_vivos, "_abrir_escucha", falla_dos_veces)
+    await avisos_vivos.empezar_a_escuchar()
+    try:
+        assert not avisos_vivos.escuchando()
+        assert await _hasta(avisos_vivos.escuchando)
+    finally:
+        await avisos_vivos.dejar_de_escuchar()
+
+
+async def test_irse_no_deja_un_error_en_el_log(monkeypatch):
+    """Cada pestaña cerrada dejaba un «Task exception was never retrieved»."""
+    import gc
+    from types import SimpleNamespace
+
+    from fastapi import WebSocketDisconnect
+
+    from app.api.v1.endpoints import ws_notificacion
+
+    class SocketQueSeVa(SocketFalso):
+        async def accept(self) -> None: ...
+
+        async def receive_text(self) -> str:
+            raise WebSocketDisconnect(1001)
+
+    async def quien(_ws):
+        return SimpleNamespace(
+            uuid="u-ida", correo="x@example.com", rol="lider", agencia_uuid=None
+        )
+
+    monkeypatch.setattr(ws_notificacion, "usuario_del_socket", quien)
+    monkeypatch.setattr(ws_notificacion, "segundos_hasta_caducar", lambda _ws: 60)
+    quejas: list[dict] = []
+    asyncio.get_running_loop().set_exception_handler(lambda _l, c: quejas.append(c))
+
+    await ws_notificacion.notificaciones_en_vivo(SocketQueSeVa())
+    await asyncio.sleep(0)
+    gc.collect()
+
+    assert quejas == []
+    assert "u-ida" not in avisos_vivos._conectados

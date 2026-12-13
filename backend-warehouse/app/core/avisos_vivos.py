@@ -37,6 +37,7 @@ import asyncio
 import json
 import logging
 from collections import defaultdict
+from contextlib import suppress
 
 import asyncpg
 from fastapi import WebSocket
@@ -68,6 +69,15 @@ CIERRE_POR_APAGADO = 1001
 # Conexión dedicada al LISTEN. No sale del pool: asyncpg mantiene el listener
 # atado a la conexión, y una del pool volvería a él y dejaría de escuchar.
 _escucha: asyncpg.Connection | None = None
+
+# La tarea que reabre esa conexión si se cae.
+_vigilante: asyncio.Task[None] | None = None
+
+# Espera antes de cada reintento, en segundos. Crece para no martillear a una
+# base que está intentando levantarse.
+ESPERAS_S = (1, 2, 5, 10, 30)
+CADA_CUANTO_COMPROBAR_S = 30
+PLAZO_RESPUESTA_S = 10
 
 
 def registrar(
@@ -191,6 +201,11 @@ async def _al_recibir(_conn, _pid, _canal, carga: str) -> None:
         logger.warning("Aviso con formato inesperado: %r", carga[:120])
         return
 
+    await _empujar(sockets, tipo)
+
+
+async def _empujar(sockets: list[WebSocket], tipo: str) -> None:
+    """Manda el empujón a esos sockets. Ninguno que falle frena a los demás."""
     if not sockets:
         return
 
@@ -203,45 +218,116 @@ async def _al_recibir(_conn, _pid, _canal, carga: str) -> None:
         logger.debug("%s socket(s) no recibieron el empujón; los cubre el sondeo", fallos)
 
 
+async def _abrir_escucha(perdida: asyncio.Event) -> asyncpg.Connection:
+    """Abre la conexión y la suscribe. Si se cae, marca `perdida`."""
+    conn = await asyncpg.connect(
+        host=settings.DB_HOST,
+        port=settings.DB_PORT,
+        database=settings.DB_NAME,
+        user=settings.DB_USER,
+        password=settings.DB_PASSWORD,
+        timeout=PLAZO_RESPUESTA_S,
+    )
+    try:
+        conn.add_termination_listener(lambda _conn: perdida.set())
+        await conn.add_listener(CANAL, _al_recibir)
+    except BaseException:
+        conn.terminate()
+        raise
+    return conn
+
+
+async def _esperar_caida(conn: asyncpg.Connection, perdida: asyncio.Event) -> None:
+    """Vuelve cuando la conexión deja de servir.
+
+    Casi siempre avisa ella misma. La pregunta periódica cubre el corte mudo
+    —un equipo de red que olvida la conexión sin cerrarla—, en el que Postgres
+    no llega a decir nada.
+    """
+    while not perdida.is_set():
+        try:
+            await asyncio.wait_for(perdida.wait(), timeout=CADA_CUANTO_COMPROBAR_S)
+        except TimeoutError:
+            try:
+                await conn.execute("SELECT 1", timeout=PLAZO_RESPUESTA_S)
+            except Exception:  # noqa: BLE001 - no responde: es una caída
+                return
+
+
+async def _mantener_escucha(perdida: asyncio.Event) -> None:
+    """Vigila la conexión de escucha y la reabre cada vez que se pierde.
+
+    Sin esto, un reinicio de Postgres dejaba al proceso sin tiempo real hasta
+    que alguien reiniciara la aplicación, y sin ningún error que lo delatara.
+    """
+    global _escucha
+    intento = 0
+    while True:
+        if _escucha is not None:
+            await _esperar_caida(_escucha, perdida)
+            _escucha.terminate()
+            _escucha = None
+            logger.warning("Se perdió el canal de avisos; reconectando")
+
+        await asyncio.sleep(ESPERAS_S[min(intento, len(ESPERAS_S) - 1)])
+        intento += 1
+        perdida = asyncio.Event()
+        try:
+            _escucha = await _abrir_escucha(perdida)
+        except Exception as exc:  # noqa: BLE001 - se reintenta siempre
+            logger.warning("Sigue sin poder abrirse el canal de avisos: %r", exc)
+            continue
+
+        intento = 0
+        logger.info("Canal de avisos recuperado")
+        # Lo publicado durante el corte se perdió: que todos vuelvan a mirar.
+        await _empujar(
+            [ws for sockets in _conectados.values() for ws in sockets], "novedad"
+        )
+
+
 async def empezar_a_escuchar() -> None:
     """Abre la conexión de escucha. Se llama en el arranque de la app.
 
-    Si falla, la app **arranca igual**. Sin tiempo real el sistema sigue
-    entero: el sondeo trae los avisos como hasta ahora. Caerse al arrancar por
-    no poder acelerar algo sería cambiar una degradación por una caída.
+    Si falla, la app **arranca igual** y se sigue intentando de fondo. Sin
+    tiempo real el sistema sigue entero: el sondeo trae los avisos. Caerse al
+    arrancar por no poder acelerar algo sería cambiar una degradación por una
+    caída.
     """
-    global _escucha
-    if _escucha is not None:
+    global _escucha, _vigilante
+    if _vigilante is not None:
         return
+    perdida = asyncio.Event()
     try:
-        _escucha = await asyncpg.connect(
-            host=settings.DB_HOST,
-            port=settings.DB_PORT,
-            database=settings.DB_NAME,
-            user=settings.DB_USER,
-            password=settings.DB_PASSWORD,
-        )
-        await _escucha.add_listener(CANAL, _al_recibir)
+        _escucha = await _abrir_escucha(perdida)
         logger.info("Escuchando avisos en el canal «%s»", CANAL)
     except Exception:
         _escucha = None
         logger.exception(
-            "No se pudo escuchar el canal de avisos; el tiempo real queda "
-            "desactivado y los avisos llegarán por sondeo"
+            "No se pudo escuchar el canal de avisos; se reintentará, y "
+            "mientras tanto los avisos llegan por sondeo"
         )
+    _vigilante = asyncio.create_task(_mantener_escucha(perdida))
 
 
 async def dejar_de_escuchar() -> None:
-    global _escucha
+    global _escucha, _vigilante
+    # Primero el vigilante: si no, tomaría este cierre por una caída.
+    if _vigilante is not None:
+        _vigilante.cancel()
+        with suppress(asyncio.CancelledError):
+            await _vigilante
+        _vigilante = None
     if _escucha is None:
         return
     try:
-        await _escucha.remove_listener(CANAL, _al_recibir)
-        await _escucha.close()
+        await _escucha.close(timeout=PLAZO_RESPUESTA_S)
+    except Exception:  # noqa: BLE001 - apagando: nada que reintentar
+        logger.debug("El canal de avisos ya estaba cerrado", exc_info=True)
     finally:
         _escucha = None
         logger.info("Canal de avisos cerrado")
 
 
 def escuchando() -> bool:
-    return _escucha is not None
+    return _escucha is not None and not _escucha.is_closed()
