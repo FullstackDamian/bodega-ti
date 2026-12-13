@@ -599,6 +599,18 @@
                       <label>Nombre
                         <input class="cfg-input" [(ngModel)]="nuevaCategoria.nombre" name="catNombre" required />
                       </label>
+                      <div class="cfg-icono-nuevo">
+                        @if (iconoNuevaCategoria(); as icono) {
+                          <i class="inv-icono-propio cfg-icono" [style.mask-image]="'url(' + icono + ')'" aria-hidden="true"></i>
+                        }
+                        <label class="cfg-row-btn cfg-icono-btn">
+                          {{ iconoNuevaCategoria() ? 'Cambiar icono' : 'Elegir icono (opcional)' }}
+                          <input type="file" class="cfg-icono-input" [accept]="formatosIcono" (change)="elegirIconoNuevaCategoria($event)" />
+                        </label>
+                        @if (iconoNuevaCategoria()) {
+                          <button type="button" class="cfg-row-btn" (click)="iconoNuevaCategoria.set(null)">Quitar</button>
+                        }
+                      </div>
                       <button type="submit" class="inv-mosaic__cta inv-mosaic__cta--fill" [disabled]="guardandoCatalogo() || !filtroAgenciaCategorias()">
                         {{ guardandoCatalogo() ? 'Guardando…' : 'Crear categoría' }}
                       </button>
@@ -624,13 +636,54 @@
                   </div>
                 }
 
+                @if (canGestionarUsuarios()) {
+                  <p class="cfg-desc">
+                    El icono sirve en PNG, SVG, WebP o JPG. Se guarda solo su silueta, para que tome
+                    el color del menú en modo claro y oscuro. Mejor un dibujo simple con fondo transparente.
+                  </p>
+                }
                 @if (categoriasConSubs().length === 0) {
                   <p class="cfg-desc">No hay categorías para esta agencia.</p>
                 } @else {
                   <ul class="cfg-cat-list cfg-scroll">
                     @for (c of categoriasConSubs(); track c.uuid) {
                       <li class="cfg-cat-list__item">
-                        <strong>{{ c.nombre }}</strong>
+                        <div class="cfg-cat-list__head">
+                          @if (c.mascara) {
+                            <i class="inv-icono-propio cfg-icono" [style.mask-image]="c.mascara" aria-hidden="true"></i>
+                          } @else {
+                            <svg class="cfg-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path [attr.d]="c.trazo" />
+                            </svg>
+                          }
+                          <strong>{{ c.nombre }}</strong>
+                          @if (canGestionarUsuarios()) {
+                            <div class="cfg-row-actions">
+                              <label class="cfg-row-btn cfg-icono-btn" [class.is-disabled]="guardandoIcono() === c.uuid">
+                                {{ guardandoIcono() === c.uuid ? 'Guardando…' : c.mascara ? 'Cambiar icono' : 'Subir icono' }}
+                                <input
+                                  type="file"
+                                  class="cfg-icono-input"
+                                  [accept]="formatosIcono"
+                                  [disabled]="guardandoIcono() !== null"
+                                  [attr.aria-label]="'Subir icono de ' + c.nombre"
+                                  (change)="subirIcono(c, $event)"
+                                />
+                              </label>
+                              @if (c.mascara) {
+                                <button
+                                  type="button"
+                                  class="cfg-row-btn"
+                                  [disabled]="guardandoIcono() !== null"
+                                  [attr.aria-label]="'Quitar icono de ' + c.nombre"
+                                  (click)="quitarIcono(c)"
+                                >
+                                  Quitar
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
                         @if (c.subcategorias.length === 0) {
                           <span class="cfg-desc">Sin subcategorías</span>
                         } @else {

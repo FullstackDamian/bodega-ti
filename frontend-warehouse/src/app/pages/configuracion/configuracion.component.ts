@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { UsuarioApi, AgenciaApi, AgenciaConfigApi } from '../../core/models/usuario-admin.model';
 import { Articulo } from '../../core/models/articulo.model';
@@ -27,6 +27,12 @@ import { AgenciaApiService } from '../../core/services/agencia-api.service';
 import { ArticuloApiService } from '../../core/services/articulo-api.service';
 import { BodegaApiService } from '../../core/services/bodega-api.service';
 import { CategoriaApiService } from '../../core/services/categoria-api.service';
+import {
+  TRAZO_CATEGORIA,
+  iconoDeCategoria,
+  mascaraDeIcono,
+} from '../../core/utils/categoria-icono.utils';
+import { FORMATOS_ICONO, imagenAIcono } from '../../core/utils/imagen-icono.utils';
 import { ConfiguracionNavService } from '../../core/services/configuracion-nav.service';
 import { CuadrillaApiService } from '../../core/services/cuadrilla-api.service';
 import { LiderApiService } from '../../core/services/lider-api.service';
@@ -468,6 +474,11 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   readonly filtroAgenciaCategorias = signal<string>('');
 
   nuevaCategoria = { nombre: '' };
+  readonly formatosIcono = FORMATOS_ICONO;
+  /** Icono elegido para la categoría que se va a crear, ya convertido. */
+  readonly iconoNuevaCategoria = signal<string | null>(null);
+  /** Uuid de la categoría cuyo icono se está guardando. */
+  readonly guardandoIcono = signal<string | null>(null);
   nuevaSubcategoria = { nombre: '', categoria_uuid: '' };
 
 
@@ -504,6 +515,8 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     const subs = this.subcategoriasApi();
     return this.categoriasApi().map((c) => ({
       ...c,
+      mascara: mascaraDeIcono(c.icono_url),
+      trazo: TRAZO_CATEGORIA[iconoDeCategoria(c.nombre)],
       subcategorias: subs.filter((s) => s.categoria_uuid === c.uuid),
     }));
   });
@@ -1448,9 +1461,70 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
           this.categoriasApi.update((list) => [...list, creada]);
           this.nuevaCategoria = { nombre: '' };
           this.notificarExito(`Categoría «${creada.nombre}» creada.`);
+          const icono = this.iconoNuevaCategoria();
+          this.iconoNuevaCategoria.set(null);
+          if (icono) this.guardarIcono(creada, icono);
         },
         error: (err) => this.errorCategorias.set(this.parseApiError(err)),
       });
+  }
+
+  async elegirIconoNuevaCategoria(evento: Event): Promise<void> {
+    const icono = await this.leerIcono(evento);
+    if (icono) this.iconoNuevaCategoria.set(icono);
+  }
+
+  async subirIcono(categoria: Categoria, evento: Event): Promise<void> {
+    const icono = await this.leerIcono(evento);
+    if (icono) this.guardarIcono(categoria, icono);
+  }
+
+  quitarIcono(categoria: Categoria): void {
+    this.aplicarIcono(
+      categoria,
+      this.categoriaApi.quitarIcono(categoria.uuid),
+      `«${categoria.nombre}» vuelve a su icono de siempre.`,
+    );
+  }
+
+  private guardarIcono(categoria: Categoria, icono: string): void {
+    this.aplicarIcono(
+      categoria,
+      this.categoriaApi.guardarIcono(categoria.uuid, icono),
+      `Icono de «${categoria.nombre}» guardado.`,
+    );
+  }
+
+  private aplicarIcono(
+    categoria: Categoria,
+    peticion: Observable<Categoria>,
+    exito: string,
+  ): void {
+    this.guardandoIcono.set(categoria.uuid);
+    peticion.pipe(finalize(() => this.guardandoIcono.set(null))).subscribe({
+      next: (guardada) => {
+        this.categoriasApi.update((list) =>
+          list.map((c) => (c.uuid === guardada.uuid ? guardada : c)),
+        );
+        this.notificarExito(exito);
+      },
+      error: (err) => this.notificarError(this.parseApiError(err)),
+    });
+  }
+
+  /** Convierte el archivo elegido. Si no sirve, avisa y devuelve null. */
+  private async leerIcono(evento: Event): Promise<string | null> {
+    const input = evento.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    // Sin vaciarlo, volver a elegir el mismo archivo no dispararía el evento.
+    input.value = '';
+    if (!archivo) return null;
+    try {
+      return await imagenAIcono(archivo);
+    } catch (err) {
+      this.notificarError(err instanceof Error ? err.message : 'No se pudo leer la imagen.');
+      return null;
+    }
   }
 
   crearSubcategoria(): void {

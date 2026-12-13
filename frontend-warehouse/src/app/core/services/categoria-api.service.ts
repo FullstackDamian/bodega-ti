@@ -56,6 +56,21 @@ export class CategoriaApiService {
     });
   }
 
+  /** `imagen`: PNG como data URL. Ver `imagenAIcono`. */
+  guardarIcono(uuid: string, imagen: string): Observable<Categoria> {
+    return this.http.put<Categoria>(
+      `${this.categoriasUrl}/${uuid}/icono`,
+      { imagen },
+      { withCredentials: true },
+    );
+  }
+
+  quitarIcono(uuid: string): Observable<Categoria> {
+    return this.http.delete<Categoria>(`${this.categoriasUrl}/${uuid}/icono`, {
+      withCredentials: true,
+    });
+  }
+
   crearSubcategoria(payload: {
     nombre: string;
     categoria_uuid: string;

@@ -26,6 +26,17 @@ describe('iconos de categoría', () => {
     ]);
   });
 
+  it('un icono subido se pinta, pero no mueve la categoría de sitio', () => {
+    const rail = construirRailCategorias([
+      { uuid: 'a', nombre: 'Drones', icono_url: 'images/categorias/a/1.png' },
+      { uuid: 'b', nombre: 'Computación' },
+    ]);
+    expect(rail.map((c) => [c.label, c.mascara])).toEqual([
+      ['Computación', null],
+      ['Drones', 'url("/images/categorias/a/1.png")'],
+    ]);
+  });
+
   it('dos categorías con el mismo icono siguen siendo distintas', () => {
     const rail = construirRailCategorias(cats);
     expect(buscarCategoria(rail, 'u1')?.label).toBe('Drones');

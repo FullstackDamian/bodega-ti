@@ -39,6 +39,8 @@ export interface MobileNavItem {
   label: string;
   active: boolean;
   icon: MobileNavIcon;
+  /** Icono subido, como `mask-image`. Si está, sustituye a `icon`. */
+  mascara?: string | null;
   badge?: number;
   /** Ejecuta la navegación interna de la vista (setVistaPanel, etc.). */
   run: () => void;

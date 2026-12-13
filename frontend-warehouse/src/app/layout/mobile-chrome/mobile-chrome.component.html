@@ -138,9 +138,13 @@
           [class.is-active]="item.active"
           (click)="item.run()"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath(item.icon)" />
-          </svg>
+          @if (item.mascara) {
+            <i class="mchrome__icono-propio" [style.mask-image]="item.mascara" aria-hidden="true"></i>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath(item.icon)" />
+            </svg>
+          }
           <span>{{ item.label }}</span>
           @if (item.badge; as b) {
             @if (b > 0) {

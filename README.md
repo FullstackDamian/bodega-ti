@@ -11,7 +11,8 @@ Las empresas, personas y equipos que aparecen son ficticios.
 ## Qué hace
 
 - **Inventario** por agencia y bodega, con kits (un equipo y sus accesorios),
-  fotos, códigos QR y reportes en PDF.
+  fotos, códigos QR y reportes en PDF. Cada categoría puede llevar su propio
+  icono, que se sube desde Configuración.
 - **Préstamos** con su ciclo completo: solicitud, aprobación, entrega, prórroga
   y devolución.
 - **Cuadrillas**: un líder pide equipos para su gente, y el sistema registra qué

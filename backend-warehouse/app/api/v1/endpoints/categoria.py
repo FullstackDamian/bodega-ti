@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import asyncpg
 from fastapi import APIRouter, Depends, Query
 
@@ -7,8 +9,9 @@ from app.core.exceptions import RecursoNoEncontradoError
 from app.db.db_manager import get_connection
 from app.repositories.categoria_repository import CategoriaRepository
 from app.repositories.log_acceso_repository import LogAccesoRepository
-from app.schemas.categoria import CategoriaCreate, CategoriaResponse
+from app.schemas.categoria import CategoriaCreate, CategoriaIconoUpdate, CategoriaResponse
 from app.schemas.usuario import UsuarioEnSesion
+from app.services import categoria_icono_storage
 
 router = APIRouter(prefix="/categorias", tags=["categorias"])
 
@@ -62,4 +65,48 @@ async def crear_categoria(
             "agencia_uuid": payload.agencia_uuid,
         },
     )
+    return categoria
+
+
+@router.put("/{categoria_uuid}/icono", response_model=CategoriaResponse)
+async def guardar_icono_categoria(
+    categoria_uuid: UUID,
+    payload: CategoriaIconoUpdate,
+    conn: asyncpg.Connection = Depends(get_connection),
+    usuario: UsuarioEnSesion = Depends(require_role("admin")),
+):
+    categoria = await _categoria_o_404(conn, categoria_uuid)
+    categoria.icono_url = categoria_icono_storage.guardar(categoria.uuid, payload.imagen)
+    LogAccesoRepository.registrar_en_background(
+        usuario_correo=usuario.correo,
+        accion="CAMBIAR_ICONO_CATEGORIA",
+        detalles={"categoria_uuid": categoria.uuid, "nombre": categoria.nombre},
+    )
+    return categoria
+
+
+@router.delete("/{categoria_uuid}/icono", response_model=CategoriaResponse)
+async def quitar_icono_categoria(
+    categoria_uuid: UUID,
+    conn: asyncpg.Connection = Depends(get_connection),
+    usuario: UsuarioEnSesion = Depends(require_role("admin")),
+):
+    """Vuelve al icono que sale del nombre."""
+    categoria = await _categoria_o_404(conn, categoria_uuid)
+    categoria_icono_storage.quitar(categoria.uuid)
+    categoria.icono_url = None
+    LogAccesoRepository.registrar_en_background(
+        usuario_correo=usuario.correo,
+        accion="QUITAR_ICONO_CATEGORIA",
+        detalles={"categoria_uuid": categoria.uuid, "nombre": categoria.nombre},
+    )
+    return categoria
+
+
+async def _categoria_o_404(
+    conn: asyncpg.Connection, categoria_uuid: UUID
+) -> CategoriaResponse:
+    categoria = await CategoriaRepository(conn).obtener_por_uuid(str(categoria_uuid))
+    if categoria is None:
+        raise RecursoNoEncontradoError(f"No existe categoría con uuid {categoria_uuid}")
     return categoria

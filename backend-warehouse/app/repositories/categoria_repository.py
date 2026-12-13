@@ -1,8 +1,15 @@
 from app.repositories.base import BaseRepository
 from app.schemas.categoria import CategoriaResponse
+from app.services import categoria_icono_storage
 
 
 class CategoriaRepository(BaseRepository):
+    @staticmethod
+    def _respuesta(datos: dict) -> CategoriaResponse:
+        return CategoriaResponse(
+            **datos, icono_url=categoria_icono_storage.ruta_publica(datos["uuid"])
+        )
+
     async def obtener_agencia_uuid(self, categoria_uuid: str) -> str | None:
         row = await self.conn.fetchrow(
             f"SELECT agencia_uuid FROM {self.SCHEMA}.categoria WHERE uuid = $1",
@@ -37,14 +44,14 @@ class CategoriaRepository(BaseRepository):
                 """,
                 agencia_uuid,
             )
-        return [CategoriaResponse(**self._to_dict(r)) for r in rows]
+        return [self._respuesta(self._to_dict(r)) for r in rows]
 
     async def obtener_por_uuid(self, categoria_uuid: str) -> CategoriaResponse | None:
         row = await self.conn.fetchrow(
             f"SELECT uuid, nombre FROM {self.SCHEMA}.categoria WHERE uuid = $1",
             categoria_uuid,
         )
-        return CategoriaResponse(**self._to_dict(row)) if row else None
+        return self._respuesta(self._to_dict(row)) if row else None
 
     async def crear(self, nombre: str, agencia_uuid: str) -> CategoriaResponse:
         row = await self.conn.fetchrow(
@@ -56,4 +63,4 @@ class CategoriaRepository(BaseRepository):
             nombre,
             agencia_uuid,
         )
-        return CategoriaResponse(**self._to_dict(row))
+        return self._respuesta(self._to_dict(row))
