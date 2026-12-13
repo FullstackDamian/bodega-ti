@@ -1,11 +1,9 @@
 import { Injectable, signal } from "@angular/core";
+import type { IconoCategoria } from "../utils/categoria-icono.utils";
 
 export type MobileNavIcon =
   | "panel"
-  | "equipos"
-  | "perifericos"
-  | "audio"
-  | "filmacion"
+  | IconoCategoria
   | "bodega"
   | "movimientos"
   | "solicitudes"

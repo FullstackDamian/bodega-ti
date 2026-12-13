@@ -185,11 +185,7 @@
             <div class="inv-glass__head">
               <div>
                 <span class="inv-glass__eyebrow">Panel de configuración</span>
-                @let parts = totalAmountParts(stats().equipos);
-                <strong class="inv-glass__amount">
-                  @if (parts.prefix) { {{ parts.prefix }} }
-                  <span class="inv-glass__amount-accent">{{ parts.accent }}</span>
-                </strong>
+                <strong class="inv-glass__amount">{{ stats().equipos }}</strong>
                 <span class="inv-glass__chip-up">equipos gestionados</span>
               </div>
             </div>

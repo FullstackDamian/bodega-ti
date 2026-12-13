@@ -1,3 +1,8 @@
+import {
+  TRAZO_CATEGORIA,
+  construirRailCategorias,
+  etiquetaCategoria,
+} from '../../core/utils/categoria-icono.utils';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -60,34 +65,7 @@ function fechaHoyLocal(): string {
 interface TabCategoria {
   id: string | 'todos';
   label: string;
-}
-
-interface RailCategoriaTab {
-  id: string;
-  label: string;
-  icon: string;
-}
-
-const RAIL_CATEGORIA_ICON_ORDER: readonly string[] = [
-  'equipos',
-  'perifericos',
-  'audio',
-  'filmacion',
-  'stands',
-];
-
-function categoriaNombreARailIconSlug(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  const n = trimmed
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
-  if (n.startsWith('equipo')) return 'equipos';
-  if (n.startsWith('perifer')) return 'perifericos';
-  if (n.startsWith('audio')) return 'audio';
-  if (n.startsWith('film')) return 'filmacion';
-  if (n.startsWith('stand') || n.startsWith('bodega')) return 'stands';
-  return 'otro';
+  icono: MobileNavIcon;
 }
 
 @Component({
@@ -198,7 +176,7 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
         items: tabs.map((tab) => ({
           id: String(tab.id),
           label: tab.label,
-          icon: this.iconoNavCategoria(tab.id, tab.label),
+          icon: tab.icono,
           active: paso === 'seleccion' && catActiva === tab.id,
           run: () => this.setCategoria(tab.id),
         })),
@@ -213,35 +191,6 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
 
   logout(): void {
     this.auth.logoutAndRedirect(this.router);
-  }
-
-  /** Icono del rail / bottom-nav según categoría. */
-  iconoCategoria(id: string | 'todos', label: string): string {
-    if (id === 'todos') return 'panel';
-    return categoriaNombreARailIconSlug(label);
-  }
-
-  private iconoNavCategoria(
-    id: string | 'todos',
-    label: string,
-  ): MobileNavIcon {
-    const slug = this.iconoCategoria(id, label);
-    switch (slug) {
-      case 'panel':
-        return 'panel';
-      case 'equipos':
-        return 'equipos';
-      case 'perifericos':
-        return 'perifericos';
-      case 'audio':
-        return 'audio';
-      case 'filmacion':
-        return 'filmacion';
-      case 'stands':
-        return 'bodega';
-      default:
-        return 'default';
-    }
   }
 
   ngOnInit(): void {
@@ -268,25 +217,13 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
   }
 
   readonly tabCategorias = computed((): TabCategoria[] => [
-    { id: 'todos', label: 'Todos' },
-    ...this.railCategorias().map((c) => ({ id: c.id, label: c.label })),
+    { id: 'todos', label: 'Todos', icono: 'panel' },
+    ...this.railCategorias().map((c) => ({ id: c.uuid, label: c.label, icono: c.icono })),
   ]);
 
   /** Categorías del rail en el mismo orden que Existencias. */
-  readonly railCategorias = computed((): RailCategoriaTab[] => {
-    const items = this.categorias().map((cat) => ({
-      id: cat.uuid,
-      label: labelCategoriaRail(cat.nombre),
-      icon: categoriaNombreARailIconSlug(cat.nombre),
-    }));
-
-    return items.sort((a, b) => {
-      const ia = RAIL_CATEGORIA_ICON_ORDER.indexOf(a.icon);
-      const ib = RAIL_CATEGORIA_ICON_ORDER.indexOf(b.icon);
-      return (ia === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ia)
-        - (ib === -1 ? RAIL_CATEGORIA_ICON_ORDER.length : ib);
-    });
-  });
+  readonly railCategorias = computed(() => construirRailCategorias(this.categorias()));
+  readonly trazoCategoria = TRAZO_CATEGORIA;
 
   readonly labelAgenciaVista = computed(() => {
     const ag = this.agenciaActual();
@@ -302,7 +239,7 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
 
   private readonly catByUuid = computed(() => {
     const map = new Map<string, string>();
-    for (const c of this.categorias()) map.set(c.uuid, labelCategoriaRail(c.nombre));
+    for (const c of this.categorias()) map.set(c.uuid, etiquetaCategoria(c.nombre));
     return map;
   });
 
@@ -809,12 +746,4 @@ export class PortalSolicitudComponent implements OnInit, OnDestroy {
     this.paso.set('seleccion');
     this.error.set(null);
   }
-}
-
-function labelCategoriaRail(nombreReal: string): string {
-  const trimmed = nombreReal.trim();
-  if (trimmed === 'Stands' || trimmed === 'Stands publicitarios' || trimmed === 'Bodega') {
-    return 'Bodega';
-  }
-  return trimmed;
 }

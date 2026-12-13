@@ -19,7 +19,6 @@ import { ESTADOS_SOLICITUD, EstadoSolicitud, Solicitud } from '../../core/models
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DevolucionFormModalComponent } from '../../shared/components/devolucion-form-modal/devolucion-form-modal.component';
 import { ProrrogaFormModalComponent } from '../../shared/components/prorroga-form-modal/prorroga-form-modal.component';
-import { totalAmountParts } from '../../shared/utils/inv-chart.utils';
 import {
   descargarBlobComoArchivo,
   mensajeErrorDescargaBlob,
@@ -68,7 +67,6 @@ export class PortalMovimientosComponent implements OnInit, OnDestroy {
   private readonly vivos = inject(AvisosVivosService);
   /** Lo devuelve `suscribir`. Se llama al salir de la pantalla. */
   private dejarDeEscuchar: (() => void) | null = null;
-  readonly totalAmountParts = totalAmountParts;
 
   vista = signal<VistaMovimientos>('pendientes');
   readonly expandidaId = signal<string | null>(null);

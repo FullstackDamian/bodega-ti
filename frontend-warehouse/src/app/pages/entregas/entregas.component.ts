@@ -55,7 +55,6 @@ import {
   ChartSeriesView,
   buildChartSeriesGeometries,
   scaleTrendToValue,
-  totalAmountParts,
 } from "../../shared/utils/inv-chart.utils";
 import {
   MovimientoRecienteView,
@@ -1610,7 +1609,6 @@ export class EntregasComponent implements OnInit, OnDestroy {
     return lista;
   });
 
-  readonly totalAmountParts = totalAmountParts;
 
   setVistaPanel(vista: VistaPanel): void {
     this.vistaPanel.set(vista);

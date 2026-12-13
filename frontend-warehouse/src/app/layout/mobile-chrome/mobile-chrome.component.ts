@@ -1,3 +1,4 @@
+import { TRAZO_CATEGORIA } from "../../core/utils/categoria-icono.utils";
 import { DatePipe } from "@angular/common";
 import {
   Component,
@@ -136,11 +137,6 @@ export class MobileChromeComponent {
           route: "/portal/bodega",
           items: [
             { id: "dashboard", label: "Panel" },
-            { id: "equipos", label: "Equipos" },
-            { id: "perifericos", label: "Periféricos" },
-            { id: "audio", label: "Audio" },
-            { id: "filmacion", label: "Filmación" },
-            { id: "stands", label: "Bodega" },
           ],
         },
         {
@@ -149,11 +145,6 @@ export class MobileChromeComponent {
           route: "/portal/solicitud",
           items: [
             { id: "todos", label: "Todos" },
-            { id: "equipos", label: "Equipos" },
-            { id: "perifericos", label: "Periféricos" },
-            { id: "audio", label: "Audio" },
-            { id: "filmacion", label: "Filmación" },
-            { id: "stands", label: "Bodega" },
           ],
         },
         {
@@ -188,11 +179,6 @@ export class MobileChromeComponent {
         route: "/admin/inventario",
         items: [
           { id: "dashboard", label: "Panel" },
-          { id: "equipos", label: "Equipos" },
-          { id: "perifericos", label: "Periféricos" },
-          { id: "audio", label: "Audio" },
-          { id: "filmacion", label: "Filmación" },
-          { id: "stands", label: "Bodega" },
         ],
       },
       {
@@ -394,10 +380,7 @@ export class MobileChromeComponent {
   iconPath(icon: MobileNavIcon): string {
     const map: Record<MobileNavIcon, string> = {
       panel: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-      equipos: "M3 4h18v12H3zM8 20h8M12 16v4",
-      perifericos: "M12 2a6 6 0 0 0-6 6v8a6 6 0 0 0 12 0V8a6 6 0 0 0-6-6zM12 6v4",
-      audio: "M11 5 6 9H3v6h3l5 4zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12",
-      filmacion: "M4 8h4l2-2h4l2 2h4v10H4V8zM15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+      ...TRAZO_CATEGORIA,
       bodega: "M3 21V8l9-4 9 4v13M3 21h18M8 21v-7h8v7",
       movimientos: "M3 3v18h18M7 14l3-4 3 3 4-6",
       solicitudes: "M3 12h5l2 3h4l2-3h5M5 6 3 12v6h18v-6l-2-6z",

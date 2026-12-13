@@ -127,11 +127,7 @@
         <div>
           <span class="inv-glass__eyebrow">Tus movimientos</span>
           <button type="button" class="inv-glass__amount-btn" (click)="setVista('activas')">
-            @let parts = totalAmountParts(stats().activas);
-            <strong class="inv-glass__amount">
-              @if (parts.prefix) { {{ parts.prefix }} }
-              <span class="inv-glass__amount-accent">{{ parts.accent }}</span>
-            </strong>
+            <strong class="inv-glass__amount">{{ stats().activas }}</strong>
           </button>
           <span class="inv-glass__chip-up">{{ stats().pendientes }} pendientes · {{ stats().total }} en total</span>
         </div>

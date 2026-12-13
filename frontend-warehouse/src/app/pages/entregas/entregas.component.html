@@ -163,11 +163,7 @@
                   (mouseenter)="setChartHover('activas')"
                   (mouseleave)="clearChartHover()"
                 >
-                  @let parts = totalAmountParts(statsAgencia().activas);
-                  <strong class="inv-glass__amount">
-                    @if (parts.prefix) { {{ parts.prefix }} }
-                    <span class="inv-glass__amount-accent">{{ parts.accent }}</span>
-                  </strong>
+                  <strong class="inv-glass__amount">{{ statsAgencia().activas }}</strong>
                 </button>
                 <span class="inv-glass__chip-up">{{ statsAgencia().porVencer }} por vencer</span>
               </div>

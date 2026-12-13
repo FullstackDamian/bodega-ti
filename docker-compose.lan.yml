@@ -1,0 +1,40 @@
+# Modo red local: la aplicacion por HTTPS, para usar los codigos QR con el movil.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
+#
+# Se abre en https://<IP de este equipo>:8443. Va aparte del arranque normal
+# porque deja la aplicacion al alcance de cualquiera en la misma red, y las
+# cuentas de demostracion tienen la contrasena publicada en el README.
+#
+# Para volver al modo normal, solo en este equipo:
+#
+#   docker compose up -d
+
+services:
+  certificado:
+    # Crea un certificado autofirmado la primera vez y termina. El navegador
+    # solo permite la camara por HTTPS, aunque avise de que no lo reconoce.
+    image: alpine/openssl:3.5.4
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        test -s /cert/servidor.crt ||
+        openssl req -x509 -newkey rsa:2048 -nodes -days 365
+        -subj "/CN=bodega-ti"
+        -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+        -keyout /cert/servidor.key -out /cert/servidor.crt
+    volumes:
+      - https-cert:/cert
+
+  frontend:
+    depends_on:
+      certificado:
+        condition: service_completed_successfully
+    ports:
+      - "${LAN_PORT:-8443}:443"
+    volumes:
+      - ./frontend-warehouse/nginx.lan.conf:/etc/nginx/conf.d/lan.conf:ro
+      - https-cert:/etc/nginx/cert:ro
+
+volumes:
+  https-cert:
