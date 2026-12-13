@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
-import { inject } from "@angular/core";
+import { Injector, inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { catchError, switchMap, throwError } from "rxjs";
 import { environment } from "../../../environments/environment";
@@ -11,7 +11,11 @@ function isApiRequest(url: string): boolean {
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const auth = inject(AuthSessionService);
+  // Se pide al usarlo y no aqui: el servicio llama a /me desde su constructor, y
+  // resolverlo en ese momento seria una dependencia circular. La peticion no
+  // llegaba a salir y cada recarga de pagina expulsaba al login.
+  const injector = inject(Injector);
+  const auth = () => injector.get(AuthSessionService);
   const router = inject(Router);
 
   if (!isApiRequest(req.url)) {
@@ -31,7 +35,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const forceLogout = () => {
     // Conserva deep-link del QR antes de mandar al login.
     const equipoUrl = captureEquipoReturnUrlFromRouterUrl(router.url);
-    auth.logout().subscribe({
+    auth().logout().subscribe({
       next: () => {
         if (equipoUrl) {
           void router.navigate(["/"], {
@@ -64,17 +68,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         apiReq.headers.has("X-Auth-Retry")
       ) {
         // Probe anónimo (/me sin cookies): no redirigir; rompe returnUrl del QR.
-        if (!auth.isLoggedIn()) {
+        if (!auth().isLoggedIn()) {
           return throwError(() => error);
         }
         forceLogout();
         return throwError(() => error);
       }
 
-      return auth.refreshAccessToken().pipe(
+      return auth().refreshAccessToken().pipe(
         switchMap((ok) => {
           if (!ok) {
-            if (!auth.isLoggedIn()) {
+            if (!auth().isLoggedIn()) {
               return throwError(() => error);
             }
             forceLogout();
@@ -87,7 +91,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           return next(retryReq);
         }),
         catchError((refreshError) => {
-          if (!auth.isLoggedIn()) {
+          if (!auth().isLoggedIn()) {
             return throwError(() => refreshError);
           }
           forceLogout();
