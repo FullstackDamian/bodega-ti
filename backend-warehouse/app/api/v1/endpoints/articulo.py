@@ -1,10 +1,13 @@
+from uuid import UUID
+
 import asyncpg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import agencia_lectura_efectiva, assert_agencia_propia, require_role
 from app.core.catalogo import ROLES_TODOS
 from app.core.exceptions import RecursoNoEncontradoError
 from app.db.db_manager import get_connection
+from app.repositories.articulo_imagen_repository import ArticuloImagenRepository
 from app.repositories.articulo_repository import ArticuloRepository
 from app.repositories.log_acceso_repository import LogAccesoRepository
 from app.schemas.articulo import (
@@ -15,6 +18,7 @@ from app.schemas.articulo import (
 )
 from app.schemas.usuario import UsuarioEnSesion
 from app.services import articulo_service
+from app.services.articulo_imagen import tipo_de_imagen
 
 router = APIRouter(prefix="/articulos", tags=["articulos"])
 
@@ -105,6 +109,28 @@ async def obtener_articulo(
         raise RecursoNoEncontradoError(f"No existe artículo con uuid {articulo_uuid}")
     assert_agencia_propia(usuario, articulo.agencia_uuid)
     return articulo
+
+
+@router.get("/{articulo_uuid}/imagen", summary="Foto del artículo")
+async def obtener_imagen_articulo(
+    articulo_uuid: UUID,
+    conn: asyncpg.Connection = Depends(get_connection),
+    usuario: UsuarioEnSesion = Depends(require_role(*_ROLES_LECTURA)),
+):
+    fila = await ArticuloImagenRepository(conn).obtener(str(articulo_uuid))
+    if fila is None:
+        raise RecursoNoEncontradoError("El artículo no tiene foto.")
+    assert_agencia_propia(usuario, str(fila["agencia_uuid"]))
+    return Response(
+        content=fila["contenido"],
+        media_type=tipo_de_imagen(fila["contenido"]),
+        headers={
+            # La URL lleva la versión de la foto: si cambia, cambia la URL.
+            # `private` porque solo la puede ver quien es de la agencia.
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post("", response_model=ArticuloResponse, status_code=201)

@@ -124,7 +124,7 @@
 
               <div class="art-form__field art-form__field--full art-form__foto">
                 <span class="art-form__label">Foto del equipo <em class="art-form__optional">(opcional)</em></span>
-                <p class="art-form__hint">Se muestra en las fichas QR. JPEG, PNG, WebP o GIF · máx. 2,5 MB.</p>
+                <p class="art-form__hint">Se muestra en las fichas QR. Cualquier imagen, también del móvil: se reduce sola.</p>
                 <div class="art-form__foto-row">
                   <div class="art-form__foto-preview" [class.has-image]="!!imagenPreview">
                     @if (imagenPreview) {
@@ -142,8 +142,8 @@
                   </div>
                   <div class="art-form__foto-actions">
                     <label class="art-form__foto-add">
-                      <input type="file" accept="image/*" (change)="onImagenChange($event)" [disabled]="guardando" />
-                      {{ imagenPreview ? 'Cambiar foto' : 'Agregar foto' }}
+                      <input type="file" accept="image/*" (change)="onImagenChange($event)" [disabled]="guardando || preparandoFoto" />
+                      {{ preparandoFoto ? 'Preparando…' : imagenPreview ? 'Cambiar foto' : 'Agregar foto' }}
                     </label>
                     @if (imagenPreview) {
                       <button type="button" class="art-form__foto-remove" (click)="quitarImagen()" [disabled]="guardando">
@@ -322,7 +322,7 @@
                 <button
                   type="submit"
                   class="art-form__btn art-form__btn--primary"
-                  [disabled]="guardando || cargandoCatalogos || !formularioCompleto"
+                  [disabled]="guardando || preparandoFoto || cargandoCatalogos || !formularioCompleto"
                 >
                   {{ guardando ? 'Guardando…' : (modoEdicion ? 'Guardar cambios' : 'Crear artículo') }}
                 </button>

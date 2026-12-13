@@ -164,6 +164,23 @@ CREATE TABLE bodega_ti.articulo (
     CONSTRAINT articulo_uuid_estado_inicial_articulo_fkey FOREIGN KEY (uuid_estado_inicial_articulo) REFERENCES bodega_ti.estado_inicial_articulo(uuid_estado_inicial_articulo)
 );
 
+-- Foto del artículo. Va en tabla aparte para que los listados no la carguen.
+CREATE TABLE bodega_ti.articulo_imagen (
+    articulo_uuid uuid NOT NULL,
+    contenido bytea NOT NULL,
+    version text GENERATED ALWAYS AS (md5(contenido)) STORED NOT NULL,
+    CONSTRAINT articulo_imagen_pkey PRIMARY KEY (articulo_uuid),
+    CONSTRAINT articulo_imagen_articulo_uuid_fkey FOREIGN KEY (articulo_uuid) REFERENCES bodega_ti.articulo(uuid) ON DELETE CASCADE,
+    CONSTRAINT ck_articulo_imagen_peso CHECK (octet_length(contenido) <= 40000),
+    CONSTRAINT ck_articulo_imagen_formato CHECK (
+        (substring(contenido FROM 1 FOR 4) = '\x52494646'::bytea AND substring(contenido FROM 9 FOR 4) = '\x57454250'::bytea)
+        OR substring(contenido FROM 1 FOR 3) = '\xffd8ff'::bytea
+    )
+);
+
+-- WebP y JPEG ya vienen comprimidos: que la base no intente comprimirlos otra vez.
+ALTER TABLE bodega_ti.articulo_imagen ALTER COLUMN contenido SET STORAGE EXTERNAL;
+
 CREATE TABLE bodega_ti.reserva (
     uuid uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     articulo_uuid uuid NOT NULL,

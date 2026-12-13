@@ -136,8 +136,8 @@ class ArticuloCreate(BaseModel):
     especificacion: dict[str, Any] | None = Field(default=None, validate_default=True)
     condiciones: dict[str, Any] | None = Field(default=None, validate_default=True)
     incluidos: dict[str, Any] | None = Field(default=None, validate_default=True)
-    # Foto opcional (data URL). Se guarda en public/images/articulos/<uuid>/ — no en BD.
-    imagen: str | None = None
+    # Foto opcional, en data URL y ya comprimida. Va a la tabla `articulo_imagen`.
+    imagen: str | None = Field(default=None, max_length=60_000)
 
     @field_validator("codigo")
     @classmethod
@@ -193,7 +193,7 @@ class ArticuloUpdate(BaseModel):
     condiciones: dict[str, Any] | None = Field(default=None, validate_default=True)
     incluidos: dict[str, Any] | None = Field(default=None, validate_default=True)
     # Foto opcional (data URL). None = no cambiar; "" = quitar foto.
-    imagen: str | None = None
+    imagen: str | None = Field(default=None, max_length=60_000)
 
     @field_validator("marca", "modelo", "color", mode="before")
     @classmethod

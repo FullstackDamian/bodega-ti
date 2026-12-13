@@ -105,7 +105,7 @@ export interface ArticuloCreatePayload {
   especificacion?: ArticuloJsonMap;
   condiciones?: ArticuloJsonMap;
   incluidos?: ArticuloJsonMap;
-  /** Data URL opcional; se guarda en public/images/articulos (no en BD). */
+  /** Data URL opcional, ya reducido con `comprimirFoto`. */
   imagen?: string | null;
 }
 

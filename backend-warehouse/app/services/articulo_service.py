@@ -16,6 +16,10 @@ from app.core.exceptions import (
 )
 from app.core.tenant import assert_agencia_propia
 from app.repositories.agencia_repository import AgenciaRepository
+from app.repositories.articulo_imagen_repository import (
+    ArticuloImagenRepository,
+    url_imagen,
+)
 from app.repositories.articulo_repository import ArticuloRepository
 from app.repositories.bodega_repository import BodegaRepository
 from app.repositories.categoria_repository import CategoriaRepository
@@ -31,11 +35,7 @@ from app.schemas.articulo import (
     uuids_de_incluidos,
 )
 from app.schemas.usuario import UsuarioEnSesion
-from app.services.articulo_storage import (
-    eliminar_imagen_articulo,
-    guardar_imagen_articulo,
-    url_imagen_articulo,
-)
+from app.services.articulo_imagen import decodificar
 
 
 async def _validar_agencia_articulo(
@@ -200,24 +200,23 @@ async def _vincular_kit(
     await repo.desvincular_hijos_excepto(uuid_relacion, padre_uuid, hijos)
 
 
-def _aplicar_imagen_opcional(
+async def _aplicar_imagen_opcional(
+    conn: asyncpg.Connection,
     articulo: ArticuloResponse,
     imagen: str | None,
-    *,
-    en_update: bool,
 ) -> ArticuloResponse:
-    """Persiste foto en disco (opcional). En update, '' borra; None no toca."""
+    """None no la toca, '' la quita y un data URL la pone o la reemplaza."""
     if imagen is None:
-        return articulo.model_copy(
-            update={"imagen_url": url_imagen_articulo(articulo.uuid)}
-        )
-    text = imagen.strip()
-    if not text:
-        if en_update:
-            eliminar_imagen_articulo(articulo.uuid)
+        return articulo
+    repo = ArticuloImagenRepository(conn)
+    texto = imagen.strip()
+    if not texto:
+        await repo.quitar(articulo.uuid)
         return articulo.model_copy(update={"imagen_url": None})
-    url = guardar_imagen_articulo(articulo.uuid, text)
-    return articulo.model_copy(update={"imagen_url": url})
+    version = await repo.guardar(articulo.uuid, decodificar(texto))
+    return articulo.model_copy(
+        update={"imagen_url": url_imagen(articulo.uuid, version)}
+    )
 
 
 async def _insertar_articulo(
@@ -248,7 +247,7 @@ async def _insertar_articulo(
         )
         articulo = await repo.obtener_por_uuid(articulo.uuid)
         assert articulo is not None
-    return _aplicar_imagen_opcional(articulo, payload.imagen, en_update=False)
+    return await _aplicar_imagen_opcional(repo.conn, articulo, payload.imagen)
 
 
 async def crear_articulo(
@@ -356,7 +355,7 @@ async def actualizar_articulo(
             )
             articulo = await repo.obtener_por_uuid(articulo_uuid)
             assert articulo is not None
-            return _aplicar_imagen_opcional(articulo, payload.imagen, en_update=True)
+            return await _aplicar_imagen_opcional(conn, articulo, payload.imagen)
 
     async with conn.transaction():
         articulo = await repo.actualizar(
@@ -375,4 +374,4 @@ async def actualizar_articulo(
             await repo.limpiar_relacion(actual.uuid_relacion)
             articulo = await repo.obtener_por_uuid(articulo_uuid)
             assert articulo is not None
-        return _aplicar_imagen_opcional(articulo, payload.imagen, en_update=True)
+        return await _aplicar_imagen_opcional(conn, articulo, payload.imagen)

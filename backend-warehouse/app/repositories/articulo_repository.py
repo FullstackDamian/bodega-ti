@@ -4,6 +4,7 @@ from typing import Any
 import asyncpg
 
 from app.core.exceptions import ArticuloDuplicadoError
+from app.repositories.articulo_imagen_repository import url_imagen
 from app.repositories.base import BaseRepository
 from app.repositories.solicitud_repository import SolicitudRepository
 from app.schemas.articulo import (
@@ -11,7 +12,6 @@ from app.schemas.articulo import (
     ArticuloResponse,
     uuids_de_incluidos,
 )
-from app.services.articulo_storage import url_imagen_articulo
 
 _SELECT = (
     "a.uuid, a.codigo, a.nombre, a.numero_serie, a.subcategoria_uuid, "
@@ -25,7 +25,8 @@ _SELECT = (
     "ei.color AS estado_inicial_color, ei.texto_color AS estado_inicial_texto_color, "
     "asg.usuario_nombre AS asignado_a, asg.lider_nombre, "
     "asg.tipo_asignacion, asg.fecha_devolucion_prevista, "
-    "asg.bodeguero_nombre AS aprobado_por"
+    "asg.bodeguero_nombre AS aprobado_por, "
+    "img.version AS imagen_version"
 )
 
 _SELECT_BUSQUEDA = (
@@ -43,7 +44,8 @@ _SELECT_BUSQUEDA = (
     "ei.color AS estado_inicial_color, ei.texto_color AS estado_inicial_texto_color, "
     "asg.usuario_nombre AS asignado_a, asg.lider_nombre, "
     "asg.tipo_asignacion, asg.fecha_devolucion_prevista, "
-    "asg.bodeguero_nombre AS aprobado_por"
+    "asg.bodeguero_nombre AS aprobado_por, "
+    "img.version AS imagen_version"
 )
 
 # Estados de préstamo activo (asignación vigente en inventario).
@@ -74,7 +76,7 @@ def _raise_articulo_duplicado(exc: asyncpg.UniqueViolationError) -> None:
 class ArticuloRepository(BaseRepository):
     def _response_from_row(self, row: asyncpg.Record) -> ArticuloResponse:
         data = self._to_dict(row)
-        data["imagen_url"] = url_imagen_articulo(str(data["uuid"]))
+        data["imagen_url"] = url_imagen(data["uuid"], data.pop("imagen_version"))
         for key in ("especificacion", "condiciones", "incluidos"):
             raw = data.get(key)
             if isinstance(raw, str) and raw.strip():
@@ -94,6 +96,7 @@ class ArticuloRepository(BaseRepository):
             JOIN {self.SCHEMA}.subcategoria sc ON sc.uuid = a.subcategoria_uuid
             JOIN {self.SCHEMA}.categoria cat ON cat.uuid = sc.categoria_uuid
             JOIN {self.SCHEMA}.agencia ag ON ag.uuid = a.agencia_uuid
+            LEFT JOIN {self.SCHEMA}.articulo_imagen img ON img.articulo_uuid = a.uuid
             {self._sql_lateral_asignacion("a.uuid")}
         """
 
@@ -220,6 +223,8 @@ class ArticuloRepository(BaseRepository):
             LEFT JOIN {self.SCHEMA}.estado est ON est.uuid_estado = v.uuid_estado
             LEFT JOIN {self.SCHEMA}.estado_inicial_articulo ei
                 ON ei.uuid_estado_inicial_articulo = art.uuid_estado_inicial_articulo
+            LEFT JOIN {self.SCHEMA}.articulo_imagen img
+                ON img.articulo_uuid = v.articulo_uuid
             {self._sql_lateral_asignacion("v.articulo_uuid")}
             {where}
             ORDER BY v.marca, v.nombre
@@ -239,13 +244,13 @@ class ArticuloRepository(BaseRepository):
             if padre and padre["uuid"] != fila["articulo_uuid"]:
                 kit_padre_uuid = padre["uuid"]
                 kit_padre_nombre = padre["nombre"]
-            articulo_uuid = str(fila["articulo_uuid"])
+            imagen_url = url_imagen(fila["articulo_uuid"], fila.pop("imagen_version"))
             respuestas.append(
                 ArticuloBusquedaResponse(
                     **fila,
                     kit_padre_uuid=kit_padre_uuid,
                     kit_padre_nombre=kit_padre_nombre,
-                    imagen_url=url_imagen_articulo(articulo_uuid),
+                    imagen_url=imagen_url,
                 )
             )
         return respuestas

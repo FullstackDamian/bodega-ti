@@ -109,6 +109,8 @@ ejecuta estos scripts una vez, en este orden. No borran datos:
    los cuatro roles. Al final lista las cuentas que se han quedado sin equipo.
 2. [`2026-12-13_icono_de_categoria.sql`](backend-warehouse/database/actualizaciones/2026-12-13_icono_de_categoria.sql):
    la columna para el icono propio de cada categoría.
+3. [`2026-12-13_foto_de_articulo.sql`](backend-warehouse/database/actualizaciones/2026-12-13_foto_de_articulo.sql):
+   la tabla para las fotos de los artículos.
 
 ### Volver al estado inicial
 
