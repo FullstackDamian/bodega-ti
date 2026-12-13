@@ -1,0 +1,900 @@
+@use '../../shared/styles/inv-dashboard';
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* Dashboard: apagado → enciende al cargar (igual que Inventario/Movimientos). */
+.inv-glass--chart.is-loading,
+.inv-glass--bars.is-loading,
+.inv-glass--promo.is-loading,
+.inv-glass--tx.is-loading,
+.inv-glass--table.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.inv-glass--chart:not(.is-loading),
+.inv-glass--bars:not(.is-loading),
+.inv-glass--promo:not(.is-loading),
+.inv-glass--tx:not(.is-loading),
+.inv-glass--table:not(.is-loading) {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.inv-toolbar__suggest-tipo--seccion {
+  background: color-mix(in srgb, var(--dash-accent) 14%, transparent);
+  color: var(--dash-accent);
+}
+
+.inv-toolbar__suggest-tipo--usuario {
+  background: color-mix(in srgb, #7c3aed 14%, transparent);
+  color: #7c3aed;
+}
+
+.inv-toolbar__suggest-tipo--bodega {
+  background: color-mix(in srgb, #059669 14%, transparent);
+  color: #047857;
+}
+
+// ── Rail danger state ─────────────────────────────────────────────────────────
+.inv-rail__btn--danger.inv-rail__btn--active {
+  color: var(--ui-status-danger);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.28);
+  box-shadow: none;
+}
+
+// ── Toolbar ───────────────────────────────────────────────────────────────────
+.cfg-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.cfg-toolbar__new-user,
+.cfg-toolbar__save {
+  padding: 0.55rem 1rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+// ── Dashboard stats ───────────────────────────────────────────────────────────
+.cfg-estadisticas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.inv-estadistica--cfg-usuarios {
+  .inv-estadistica__dot {
+    background: var(--ui-blue-500);
+  }
+
+  .inv-estadistica__value {
+    color: var(--dash-accent);
+  }
+
+  &.is-active {
+    border-color: rgba(79, 139, 255, 0.35);
+    background: rgba(37, 99, 235, 0.08);
+  }
+}
+
+.inv-estadistica--cfg-bodegas {
+  .inv-estadistica__dot {
+    background: var(--ui-status-success);
+  }
+
+  .inv-estadistica__value {
+    color: var(--dash-stat-val-disponibles);
+  }
+}
+
+.inv-estadistica--cfg-admins {
+  .inv-estadistica__dot {
+    background: var(--ui-status-violet, #7c3aed);
+  }
+
+  .inv-estadistica__value {
+    color: var(--ui-status-violet, #7c3aed);
+  }
+}
+
+.cfg-dash-summary {
+  margin: 0.75rem 0 0;
+  font-size: 0.76rem;
+  color: var(--dash-text-muted);
+  line-height: 1.5;
+
+  strong {
+    color: var(--dash-text);
+  }
+}
+
+// ── Accesos rápidos ───────────────────────────────────────────────────────────
+.cfg-accesos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cfg-accesos__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: none;
+  border-bottom: 1px solid var(--dash-border);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    .inv-tx__body strong {
+      color: var(--dash-accent);
+    }
+  }
+}
+
+.cfg-accesos__arrow {
+  font-size: 0.9rem;
+  color: var(--dash-text-soft);
+}
+
+.cfg-link-btn {
+  margin-top: 0.65rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--dash-accent);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ── Panel de sección ──────────────────────────────────────────────────────────
+.cfg-panel {
+  padding-bottom: 0;
+  /* Anula overflow:hidden de .inv-glass--table para que sticky thead funcione. */
+  overflow: clip;
+
+  .inv-table-tabs {
+    margin-bottom: 0.15rem;
+  }
+}
+
+.cfg-panel__body {
+  padding: 1.35rem 1.2rem 1.2rem;
+
+  app-qr-codigos {
+    display: block;
+    margin: -0.25rem -0.15rem 0;
+    min-width: 0;
+    max-width: 100%;
+    /* clip no rompe position:sticky del thead (overflow:hidden sí) */
+    overflow-x: clip;
+  }
+}
+
+.cfg-panel__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  padding: 1rem 1.2rem;
+  border-top: 1px solid var(--dash-border);
+}
+
+// ── Listas / tablas con scroll contenido (filas que crecen) ───────────────────
+.cfg-scroll {
+  max-height: min(48vh, 26rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding-right: 0.15rem;
+
+  &--compact {
+    max-height: min(14rem, 40vh);
+  }
+
+  &--half {
+    max-height: min(32vh, 18rem);
+    margin-bottom: 0.35rem;
+  }
+}
+
+.cfg-table-scroll.inv-table-scroll {
+  min-height: 8rem;
+  max-height: min(40vh, 22rem);
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-sm, 10px);
+  background: var(--dash-surface);
+
+  .inv-table {
+    border-collapse: separate;
+    border-spacing: 0;
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      /* Opaco: --dash-table-th-bg en dark puede ser rgba y deja ver filas al scrollear */
+      background-color: var(--surface-muted, #f4f7fb);
+      box-shadow: 0 1px 0 var(--dash-border);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+  }
+}
+
+.cfg-tab--danger.is-active {
+  color: var(--ui-status-danger);
+  border-bottom-color: var(--ui-status-danger);
+}
+
+// ── Perfil ────────────────────────────────────────────────────────────────────
+.cfg-row--profile {
+  padding-top: 0.25rem;
+}
+
+.cfg-profile {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.cfg-profile__avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+
+.cfg-profile__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: var(--ui-blue-glow);
+  color: var(--primary-fg);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 0.07em 0 0;
+}
+
+.cfg-profile__camera {
+  position: absolute;
+  top: 3.5rem;
+  right: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 2px solid var(--dash-surface);
+  border-radius: 50%;
+  background: var(--ui-ink-700);
+  color: #fff;
+  cursor: pointer;
+
+  svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+
+.cfg-profile__name {
+  margin: 0.85rem 0 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--dash-text);
+}
+
+.cfg-profile__role {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--dash-text-soft);
+}
+
+// ── Formularios ─────────────────────────────────────────────────────────────────
+.cfg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  &--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+
+  &--narrow {
+    max-width: 520px;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--dash-text-muted);
+
+    small {
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: var(--dash-text-soft);
+    }
+  }
+}
+
+.cfg-form__full {
+  grid-column: 1 / -1;
+}
+
+.cfg-form__toggle-row {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cfg-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-btn);
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--dash-text);
+  background: var(--dash-filter-bg);
+
+  &:focus {
+    outline: none;
+    border-color: var(--dash-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    background: var(--dash-surface);
+  }
+}
+
+textarea.cfg-input {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.cfg-desc {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--dash-text-muted);
+  line-height: 1.55;
+}
+
+.cfg-cta-link {
+  display: inline-flex;
+  text-decoration: none;
+  padding: 0.65rem 1.1rem;
+  font-size: 0.82rem;
+}
+
+// ── Tags ──────────────────────────────────────────────────────────────────────
+.cfg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--dash-border);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--dash-text-muted);
+    background: var(--dash-stat-bg);
+  }
+}
+
+// ── Toggles ───────────────────────────────────────────────────────────────────
+.cfg-toggles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--dash-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--dash-text);
+      margin-bottom: 0.15rem;
+    }
+
+    span {
+      font-size: 0.78rem;
+      color: var(--dash-text-soft);
+      line-height: 1.4;
+    }
+  }
+}
+
+.cfg-toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ui-status-danger, #ef4444) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-status-danger, #ef4444) 22%, transparent);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+
+  &--on {
+    border-color: color-mix(in srgb, var(--dash-accent, var(--primary)) 40%, transparent);
+    background: var(--dash-accent);
+  }
+}
+
+.cfg-toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+
+  .cfg-toggle--on & {
+    transform: translateX(1.15rem);
+  }
+}
+
+// ── Usuarios ──────────────────────────────────────────────────────────────────
+.cfg-users {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+
+  &--compact .cfg-users__item {
+    grid-template-columns: auto 1fr auto;
+    padding: 0.55rem 0;
+  }
+}
+
+.cfg-users__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--dash-border);
+  position: relative;
+
+  &:hover {
+    z-index: 2;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.cfg-users__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 50%;
+  background: var(--dash-avatar-bg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 0.07em 0 0;
+  color: var(--dash-text-muted);
+}
+
+.cfg-users__info {
+  min-width: 0;
+
+  strong {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--dash-text);
+  }
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--dash-text-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.cfg-role {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  // Fondo por defecto: la clase se compone con el codigo del rol
+  // (`cfg-role--{{ u.rol }}`), asi que un rol nuevo en la base pintaba una
+  // pildora invisible —texto sobre nada—. `team_leader` llevaba meses asi.
+  // Con esto, el que no tenga modificador propio sale legible igualmente.
+  background: var(--dash-stat-bg);
+  color: var(--dash-text-muted);
+
+  // Un líder activo sin equipos es un estado válido —vuelve de una baja y
+  // todavía no le han asignado ninguno— pero conviene que no se olvide.
+  // Ámbar: no es un error, es algo que falta por decidir.
+  // Mismo patrón que `.cfg-role--on`: el color del token con un fondo tenue
+  // derivado de él, para que siga funcionando si cambia la paleta.
+  &--aviso {
+    background: color-mix(in srgb, var(--ui-status-amber, #b45309) 14%, transparent);
+    color: var(--ui-status-amber, #b45309);
+  }
+
+  &--admin {
+    background: var(--ui-blue-700);
+    color: #fff;
+  }
+
+  &--bodeguero,
+  &--colaborador {
+    background: var(--dash-stat-bg);
+    color: var(--dash-text-muted);
+  }
+}
+
+// Aviso en línea dentro de una fila: ocupa el sitio de un botón que no se
+// puede ofrecer, así que se queda en el tamaño de la fila y no grita.
+.cfg-desc--hint {
+  margin: 0;
+  max-width: 14rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--dash-text-muted);
+  text-align: right;
+}
+
+.cfg-desc--error {
+  color: #c0392b;
+}
+
+.cfg-desc--success {
+  color: #1a7f4b;
+}
+
+.cfg-table-actions-col {
+  width: 6.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cfg-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.cfg-row-edit,
+.cfg-row-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--dash-border, var(--border)) 70%, transparent);
+  border-radius: var(--dash-radius-btn, var(--ins-border-radius, 4px));
+  background: transparent;
+  color: var(--dash-text-muted, var(--text-secondary));
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  &:hover {
+    color: var(--dash-accent, var(--primary));
+    border-color: color-mix(in srgb, var(--dash-accent, var(--primary)) 45%, transparent);
+    background: color-mix(in srgb, var(--dash-accent, var(--primary)) 8%, transparent);
+  }
+}
+
+.cfg-users__actions {
+  justify-self: end;
+}
+
+// Acción de fila con TEXTO. `.cfg-row-edit` es un cuadrado de 2rem pensado
+// para un icono: meterle una palabra la aplasta. Aquí las acciones se nombran
+// («Traspasar», «Desactivar») porque no hay icono que las explique sin duda.
+.cfg-row-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--dash-border, var(--border)) 70%, transparent);
+  border-radius: var(--dash-radius-btn, var(--ins-border-radius, 4px));
+  background: transparent;
+  color: var(--dash-text-muted, var(--text-secondary));
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+
+  &:hover {
+    color: var(--dash-accent, var(--primary));
+    border-color: color-mix(in srgb, var(--dash-accent, var(--primary)) 45%, transparent);
+    background: color-mix(in srgb, var(--dash-accent, var(--primary)) 8%, transparent);
+  }
+
+  &--danger:hover {
+    color: var(--ui-status-danger);
+    border-color: color-mix(in srgb, var(--ui-status-danger) 45%, transparent);
+    background: color-mix(in srgb, var(--ui-status-danger) 8%, transparent);
+  }
+}
+
+// Estados de líder y cuadrilla. `.cfg-role` a secas no pinta fondo: solo
+// existían los modificadores de rol, así que una píldora sin uno de ellos
+// quedaba en texto suelto.
+.cfg-role--on {
+  background: color-mix(in srgb, var(--ui-status-success, #16a34a) 14%, transparent);
+  color: var(--ui-status-success, #16a34a);
+}
+
+.cfg-role--off {
+  background: var(--dash-stat-bg);
+  color: var(--dash-text-muted);
+}
+
+.cfg-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.15rem;
+}
+
+.cfg-form--panel {
+  padding: 0.9rem 1rem;
+  border-radius: var(--dash-radius-btn);
+  border: 1px solid var(--dash-border);
+  background: var(--dash-surface);
+}
+
+.cfg-form__title {
+  margin: 0 0 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--dash-text);
+}
+
+.cfg-table-gap {
+  margin-bottom: 1.25rem;
+}
+
+.cfg-cat-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.95rem;
+}
+
+.cfg-cat-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cfg-cat-list__item {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--dash-radius-btn);
+  border: 1px solid var(--dash-border);
+  background: var(--dash-surface);
+
+  strong {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-size: 0.88rem;
+    color: var(--dash-text);
+  }
+}
+
+@media (max-width: 900px) {
+  .cfg-create-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cfg-input--readonly {
+  cursor: not-allowed;
+  opacity: 0.92;
+  background: var(--dash-stat-bg);
+}
+
+.cfg-input--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+}
+
+.cfg-toggle--inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--dash-text-soft);
+    font-weight: 400;
+  }
+}
+
+// ── Zona de peligro ───────────────────────────────────────────────────────────
+.cfg-danger-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 28rem;
+}
+
+.cfg-danger-item {
+  padding: 1rem;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-stat-active-en_uso-bg);
+
+  strong {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--dash-text);
+    margin-bottom: 0.35rem;
+  }
+
+  p {
+    margin: 0 0 0.65rem;
+    font-size: 0.78rem;
+    color: var(--dash-text-muted);
+    line-height: 1.5;
+  }
+}
+
+.cfg-danger-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--ui-status-danger);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .cfg-estadisticas {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .cfg-panel__body {
+    padding: 1rem 0.75rem 1.25rem;
+
+    app-qr-codigos {
+      margin: 0;
+    }
+  }
+
+  .cfg-scroll {
+    max-height: min(16rem, 38vh);
+
+    &--compact {
+      max-height: min(12rem, 32vh);
+    }
+
+    &--half {
+      max-height: min(14rem, 34vh);
+    }
+  }
+
+  .cfg-table-scroll.inv-table-scroll {
+    max-height: min(16rem, 38vh);
+  }
+
+  .cfg-profile {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-form--grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-danger-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-users__item {
+    grid-template-columns: auto 1fr;
+
+    .cfg-role,
+    .cfg-users__actions {
+      grid-column: 2;
+    }
+
+    .cfg-users__actions {
+      justify-self: end;
+    }
+  }
+}

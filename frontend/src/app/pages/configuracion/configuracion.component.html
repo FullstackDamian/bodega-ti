@@ -1,0 +1,1085 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Configuración">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="activeGroup() === 'dashboard'"
+          (click)="setGrupo('dashboard')"
+          aria-label="Panel de configuración"
+          title="Config"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <span>Config</span>
+        </button>
+      </div>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (g of configGroups; track g.id) {
+          <button
+            type="button"
+            class="inv-rail__btn"
+            [class.inv-rail__btn--active]="activeGroup() === g.id"
+            [class.inv-rail__btn--danger]="g.id === 'sistema' && activeSection() === 'peligro'"
+            (click)="setGrupo(g.id)"
+            [attr.aria-label]="g.ariaLabel"
+            [title]="g.label"
+          >
+            @switch (g.id) {
+              @case ('cuenta') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8" />
+                </svg>
+              }
+              @case ('bodega') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
+                </svg>
+              }
+              @case ('qr') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
+                  <rect x="7" y="7" width="4" height="4" rx="0.5" />
+                  <rect x="13" y="7" width="4" height="4" rx="0.5" />
+                  <rect x="7" y="13" width="4" height="4" rx="0.5" />
+                  <path stroke-linecap="round" d="M13 13h1.5M17 13v1.5M13 17h4v-2.5" />
+                </svg>
+              }
+              @case ('flujos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              }
+              @case ('sistema') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path stroke-linecap="round" d="M2 20h20M8 20v-2M16 20v-2" />
+                </svg>
+              }
+            }
+            <span>{{ g.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <a routerLink="/admin/inventario" class="inv-rail__btn" aria-label="Inventario" title="Inventario">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+            <span>Inventario</span>
+          </a>
+          <button type="button" class="inv-rail__btn" (click)="cerrarSesion()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <header class="inv-toolbar">
+      <div class="inv-toolbar__search" [class.is-open]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3-3" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Buscar sección, usuario, bodega o agencia..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="onBusquedaInput($event)"
+          (focus)="onBusquedaFocus()"
+          (keydown.enter)="aceptarPrimeraSugerencia()"
+          autocomplete="off"
+          role="combobox"
+          [attr.aria-expanded]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0"
+          aria-autocomplete="list"
+          aria-controls="cfg-search-suggest"
+        />
+        @if (sugerenciasAbiertas() && sugerenciasBusqueda().length > 0) {
+          <ul class="inv-toolbar__suggest" id="cfg-search-suggest" role="listbox">
+            @for (s of sugerenciasBusqueda(); track s.id) {
+              <li role="option">
+                <button
+                  type="button"
+                  class="inv-toolbar__suggest-item"
+                  (mousedown)="$event.preventDefault(); seleccionarSugerencia(s)"
+                >
+                  <span class="inv-toolbar__suggest-tipo inv-toolbar__suggest-tipo--{{ s.tipo }}">
+                    {{ labelTipoSugerencia(s.tipo) }}
+                  </span>
+                  <span class="inv-toolbar__suggest-text">
+                    <strong>{{ s.titulo }}</strong>
+                    <span>{{ s.subtitulo }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (sugerenciasAbiertas() && busqueda().trim().length > 0) {
+          <div class="inv-toolbar__suggest inv-toolbar__suggest--empty" role="status">
+            Sin coincidencias
+          </div>
+        }
+      </div>
+      <div class="cfg-toolbar__actions">
+        @if (canGestionarUsuarios() && activeGroup() === 'sistema' && activeSection() === 'usuarios') {
+          <button type="button" class="inv-mosaic__cta inv-mosaic__cta--fill cfg-toolbar__new-user" (click)="abrirFormularioUsuario()">
+            + Nuevo registro
+          </button>
+        }
+        @if (canGestionarUsuarios() && activeSection() === 'organizacion') {
+          <button
+            type="button"
+            class="inv-mosaic__cta inv-mosaic__cta--fill cfg-toolbar__new-user"
+            (click)="abrirDrawerOrganizacion('cuadrilla')"
+          >
+            + Crear registro
+          </button>
+        }
+        @if (canGestionarUsuarios() && activeSection() === 'bodegas') {
+          <button
+            type="button"
+            class="inv-mosaic__cta inv-mosaic__cta--fill cfg-toolbar__new-user"
+            (click)="abrirDrawerCatalogo('bodega')"
+          >
+            + Crear registro
+          </button>
+        }
+        @if (muestraGuardarCuenta()) {
+          <button
+            type="button"
+            class="inv-mosaic__cta inv-mosaic__cta--fill cfg-toolbar__save"
+            (click)="guardar()"
+            [disabled]="guardandoPerfil() || guardandoPassword()"
+          >
+            @if (activeSection() === 'seguridad') {
+              {{ guardandoPassword() ? 'Guardando…' : 'Guardar cambios' }}
+            } @else {
+              {{ guardandoPerfil() ? 'Guardando…' : 'Guardar cambios' }}
+            }
+          </button>
+        }
+        @if (muestraGuardarFlujos()) {
+          <button
+            type="button"
+            class="inv-mosaic__cta inv-mosaic__cta--fill cfg-toolbar__save"
+            (click)="guardarAgenciaConfig()"
+            [disabled]="guardandoAgenciaConfig() || cargandoAgenciaConfig()"
+          >
+            {{ guardandoAgenciaConfig() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (activeGroup() === 'dashboard') {
+      <div class="inv-mosaic">
+        <div class="inv-mosaic__left">
+          <article class="inv-glass inv-glass--chart" [class.is-loading]="dashboardCargando()">
+            <div class="inv-glass__head">
+              <div>
+                <span class="inv-glass__eyebrow">Panel de configuración</span>
+                @let parts = totalAmountParts(stats().equipos);
+                <strong class="inv-glass__amount">
+                  @if (parts.prefix) { {{ parts.prefix }} }
+                  <span class="inv-glass__amount-accent">{{ parts.accent }}</span>
+                </strong>
+                <span class="inv-glass__chip-up">equipos gestionados</span>
+              </div>
+            </div>
+
+            <div class="inv-estadisticas cfg-estadisticas" aria-label="Resumen del sistema">
+              <div class="inv-estadistica inv-estadistica--cfg-usuarios is-active">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Usuarios</span>
+                <strong class="inv-estadistica__value">{{ stats().usuarios }}</strong>
+                <span class="inv-estadistica__pct">activos</span>
+              </div>
+              <div class="inv-estadistica inv-estadistica--cfg-bodegas">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Bodegas</span>
+                <strong class="inv-estadistica__value">{{ stats().bodegasActivas }}</strong>
+                <span class="inv-estadistica__pct">/ {{ stats().bodegas }}</span>
+              </div>
+              <div class="inv-estadistica inv-estadistica--cfg-admins">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Administradores</span>
+                <strong class="inv-estadistica__value">{{ stats().administradores }}</strong>
+                <span class="inv-estadistica__pct">rol admin</span>
+              </div>
+            </div>
+
+            <p class="cfg-dash-summary">
+              Plazo máximo <strong>{{ stats().plazosMax }} días</strong> ·
+              alerta <strong>{{ stats().alertaDias }} días</strong> antes del vencimiento
+            </p>
+          </article>
+
+          <div class="inv-mosaic__bottom">
+            <article class="inv-glass inv-glass--promo" [class.is-loading]="dashboardCargando()">
+              <div class="inv-glass__avatars" aria-hidden="true">
+                <span>EC</span><span>RV</span><span>PM</span>
+              </div>
+              <strong>IT Ops Center</strong>
+              <p>Administra bodegas, flujos de aprobación y usuarios desde un solo panel.</p>
+              <button type="button" class="inv-glass__promo-btn" (click)="setGrupo('cuenta')">Mi cuenta</button>
+            </article>
+
+            <article class="inv-glass inv-glass--bars" [class.is-loading]="dashboardCargando()">
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Equipos por agencia</span>
+                  <p class="inv-bars-head__summary">
+                    <strong>{{ stats().equipos }}</strong> equipos en
+                    <strong>{{ stats().bodegas }}</strong> bodegas
+                  </p>
+                </div>
+              </div>
+              <div class="inv-bars">
+                @for (ag of porAgenciaBodega(); track ag.id) {
+                  <div class="inv-bars__col">
+                    <span class="inv-bars__count" [class.inv-bars__count--hi]="ag.highlight">{{ ag.count }}</span>
+                    <div class="inv-bars__bar" [class.inv-bars__bar--hi]="ag.highlight" [style.height.%]="ag.pct"></div>
+                    <span class="inv-bars__month">{{ ag.label }}</span>
+                  </div>
+                }
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="inv-mosaic__right">
+          <section class="inv-glass inv-glass--tx" [class.is-loading]="dashboardCargando()">
+            <h2>Accesos rápidos</h2>
+            <ul class="inv-tx cfg-accesos">
+              @for (a of accesosRapidos; track a.seccion) {
+                <li>
+                  <button type="button" class="cfg-accesos__btn" (click)="irA(a.grupo, a.seccion)">
+                    <div class="inv-tx__body">
+                      <strong>{{ a.label }}</strong>
+                      <span>
+                        @if (a.seccion === 'plazos') {
+                          {{ stats().plazosMax }} días máx.
+                        } @else if (a.seccion === 'usuarios') {
+                          {{ stats().usuarios }} usuarios
+                        } @else {
+                          {{ a.desc }}
+                        }
+                      </span>
+                    </div>
+                    <span class="cfg-accesos__arrow" aria-hidden="true">→</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section class="inv-glass inv-glass--tx" [class.is-loading]="dashboardCargando()">
+            <h2>Usuarios activos</h2>
+            <ul class="cfg-users cfg-users--compact cfg-scroll cfg-scroll--compact">
+              @for (u of usuarios().slice(0, 6); track u.id) {
+                <li class="cfg-users__item">
+                  <span class="cfg-users__avatar">{{ u.iniciales }}</span>
+                  <div class="cfg-users__info">
+                    <strong>{{ u.nombre }}</strong>
+                    <span>{{ u.correo }}</span>
+                  </div>
+                  <span class="cfg-role cfg-role--{{ u.rol }}">{{ u.rolNombre }}</span>
+                </li>
+              }
+            </ul>
+            <button type="button" class="cfg-link-btn" (click)="irA('sistema', 'usuarios')">Ver todos</button>
+          </section>
+        </aside>
+      </div>
+    } @else {
+      <section class="inv-glass inv-glass--table cfg-panel" [class.is-loading]="cargandoPerfil() || cargandoBodegas() || cargandoUsuarios() || cargandoCategorias()">
+        <div class="inv-table-head">
+          <div>
+            <h2>{{ tituloGrupo() }}</h2>
+            <p>{{ subtituloSeccion() }}</p>
+          </div>
+        </div>
+
+        <div class="inv-table-tabs">
+          @for (tab of tabsActivos(); track tab.id) {
+            <button
+              type="button"
+              [class.is-active]="activeSection() === tab.id"
+              [class.cfg-tab--danger]="tab.danger"
+              (click)="setSeccion(tab.id)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+
+        <div class="cfg-panel__body">
+          @switch (activeSection()) {
+            @case ('perfil') {
+              @if (cargandoPerfil()) {
+                <p class="cfg-desc">Cargando tu perfil…</p>
+              } @else if (errorPerfil() && !perfilMe()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorPerfil() }}</p>
+              } @else {
+                @if (perfilMe(); as me) {
+                  @if (mensajePerfil()) {
+                    <p class="cfg-desc cfg-desc--success">{{ mensajePerfil() }}</p>
+                  }
+                  @if (errorPerfil()) {
+                    <p class="cfg-desc cfg-desc--error">{{ errorPerfil() }}</p>
+                  }
+                  <div class="cfg-row cfg-row--profile">
+                    <div class="cfg-profile">
+                      <div class="cfg-profile__avatar-wrap">
+                        <span class="cfg-profile__avatar" aria-hidden="true">{{ auth.iniciales() }}</span>
+                        <button type="button" class="cfg-profile__camera" aria-label="Cambiar foto" disabled title="Próximamente">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                        </button>
+                        <p class="cfg-profile__name">{{ me.nombre }}</p>
+                        <p class="cfg-profile__role">
+                          {{ rolDesdeMe(me) }}
+                          @if (me.agencia_uuid) {
+                            · {{ labelAgenciaUuid(me.agencia_uuid) }}
+                          }
+                        </p>
+                      </div>
+                      <form class="cfg-form cfg-form--grid" (ngSubmit)="$event.preventDefault(); guardarPerfil()">
+                        <label>Nombre completo
+                          <input class="cfg-input" [(ngModel)]="perfilForm.nombre" name="nombre" required />
+                        </label>
+                        <label>Correo electrónico
+                          <input class="cfg-input" type="email" [(ngModel)]="perfilForm.correo" name="correo" required />
+                        </label>
+                        <label>Rol
+                          <input class="cfg-input cfg-input--readonly" [value]="rolDesdeMe(me)" readonly />
+                          <small>Asignado por el administrador del sistema.</small>
+                        </label>
+                        <label>Estado de la cuenta
+                          <input class="cfg-input cfg-input--readonly" value="Sesión activa" readonly />
+                          <small>Información de sesión desde el token.</small>
+                        </label>
+                        <label>Agencia asignada
+                          <input class="cfg-input cfg-input--readonly" [value]="labelAgenciaUuid(me.agencia_uuid)" readonly />
+                        </label>
+                        <label>Bodega asignada
+                          <input
+                            class="cfg-input cfg-input--readonly"
+                            [value]="me.bodega_uuid ? 'Asignada' : 'Sin bodega asignada'"
+                            readonly
+                          />
+                        </label>
+                      </form>
+                    </div>
+                  </div>
+                }
+              }
+            }
+            @case ('seguridad') {
+              <p class="cfg-desc">
+                La contraseña <strong>nunca se envía ni se muestra</strong> desde el servidor: solo existe el hash en la base de datos.
+                Para cambiarla debes ingresar la contraseña actual y una nueva; el backend la validará y guardará el nuevo hash.
+              </p>
+              @if (mensajePerfil()) {
+                <p class="cfg-desc cfg-desc--success">{{ mensajePerfil() }}</p>
+              }
+              @if (errorPerfil()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorPerfil() }}</p>
+              }
+              <form class="cfg-form cfg-form--grid cfg-form--narrow" (ngSubmit)="$event.preventDefault(); cambiarContrasena()">
+                <label>Contraseña actual
+                  <input
+                    class="cfg-input"
+                    type="password"
+                    [(ngModel)]="seguridad.passwordActual"
+                    name="passwordActual"
+                    autocomplete="current-password"
+                    placeholder="Tu contraseña actual"
+                  />
+                </label>
+                <label>Nueva contraseña
+                  <input
+                    class="cfg-input"
+                    type="password"
+                    [(ngModel)]="seguridad.passwordNueva"
+                    name="passwordNueva"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 8 caracteres"
+                  />
+                </label>
+                <label class="cfg-form__full">Confirmar nueva contraseña
+                  <input
+                    class="cfg-input"
+                    type="password"
+                    [(ngModel)]="seguridad.passwordConfirmar"
+                    name="passwordConfirmar"
+                    autocomplete="new-password"
+                    placeholder="Repite la nueva contraseña"
+                  />
+                </label>
+                <div class="cfg-form__full">
+                  <button
+                    type="submit"
+                    class="inv-mosaic__cta inv-mosaic__cta--fill"
+                    [disabled]="guardandoPassword()"
+                  >
+                    {{ guardandoPassword() ? 'Actualizando…' : 'Actualizar contraseña' }}
+                  </button>
+                </div>
+              </form>
+            }
+            @case ('bodegas') {
+              <h4 class="cfg-form__title">Agencias</h4>
+              @if (agenciasCatalogo().length === 0) {
+                <p class="cfg-desc">No hay agencias registradas.</p>
+              } @else {
+                <div class="inv-table-scroll cfg-table-scroll cfg-table-gap">
+                  <table class="inv-table">
+                    <thead>
+                      <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Estado</th>
+                        @if (canGestionarUsuarios()) {
+                          <th class="cfg-table-actions-col" aria-label="Acciones"></th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (a of agenciasCatalogo(); track a.uuid) {
+                        <tr>
+                          <td><code>{{ a.codigo }}</code></td>
+                          <td><strong>{{ a.nombre }}</strong></td>
+                          <td>
+                            @if (a.activa) {
+                              <app-status-badge tipo="disponible" label="Activa" />
+                            } @else {
+                              <app-status-badge tipo="en_mantenimiento" label="Inactiva" />
+                            }
+                          </td>
+                          @if (canGestionarUsuarios()) {
+                            <td class="cfg-table-actions-col">
+                              <div class="cfg-row-actions">
+                                <button
+                                  type="button"
+                                  class="cfg-toggle"
+                                  [class.cfg-toggle--on]="a.activa"
+                                  [disabled]="estaAgenciaActualizando(a.uuid)"
+                                  (click)="toggleActivoAgencia(a.uuid)"
+                                  [attr.aria-pressed]="a.activa"
+                                  [attr.aria-label]="(a.activa ? 'Desactivar' : 'Activar') + ' agencia ' + a.nombre"
+                                >
+                                  <span class="cfg-toggle__knob"></span>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="cfg-row-edit"
+                                  (click)="editarAgencia(a.uuid)"
+                                  [attr.aria-label]="'Editar agencia ' + a.nombre"
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                                    <path stroke-linecap="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              <h4 class="cfg-form__title">Bodegas</h4>
+              @if (cargandoBodegas()) {
+                <p class="cfg-desc">Cargando bodegas…</p>
+              } @else if (errorBodegas()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorBodegas() }}</p>
+              } @else if (bodegas().length === 0) {
+                <p class="cfg-desc">No hay bodegas registradas.</p>
+              } @else {
+                <div class="inv-table-scroll cfg-table-scroll">
+                  <table class="inv-table">
+                    <thead>
+                      <tr>
+                        <th>Bodega</th>
+                        <th>Agencia</th>
+                        <th>Dirección</th>
+                        <th>Responsable</th>
+                        <th>Equipos</th>
+                        <th>Estado</th>
+                        @if (canGestionarUsuarios()) {
+                          <th class="cfg-table-actions-col" aria-label="Acciones"></th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (b of bodegas(); track b.id) {
+                        <tr>
+                          <td><strong>{{ b.nombre }}</strong></td>
+                          <td>{{ b.agencia }}</td>
+                          <td>{{ b.direccion }}</td>
+                          <td>{{ b.responsable }}</td>
+                          <td>{{ b.equipos }}</td>
+                          <td>
+                            @if (b.estado === 'activa') {
+                              <app-status-badge tipo="disponible" label="Activa" />
+                            } @else {
+                              <app-status-badge tipo="en_mantenimiento" label="Inactiva" />
+                            }
+                          </td>
+                          @if (canGestionarUsuarios()) {
+                            <td class="cfg-table-actions-col">
+                              <div class="cfg-row-actions">
+                                <button
+                                  type="button"
+                                  class="cfg-toggle"
+                                  [class.cfg-toggle--on]="b.estado === 'activa'"
+                                  [disabled]="estaBodegaActualizando(b.id)"
+                                  (click)="toggleActivoBodega(b.id)"
+                                  [attr.aria-pressed]="b.estado === 'activa'"
+                                  [attr.aria-label]="(b.estado === 'activa' ? 'Desactivar' : 'Activar') + ' bodega ' + b.nombre"
+                                >
+                                  <span class="cfg-toggle__knob"></span>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="cfg-row-edit"
+                                  (click)="editarBodega(b.id)"
+                                  [attr.aria-label]="'Editar bodega ' + b.nombre"
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                                    <path stroke-linecap="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+            @case ('categorias') {
+              <div class="cfg-cat-toolbar">
+                <label class="inv-toolbar__filter">
+                  <span>Agencia</span>
+                  <app-ui-select
+                    variant="embed"
+                    [options]="agenciaFilterOptionsCategorias()"
+                    [ngModel]="filtroAgenciaCategorias()"
+                    (ngModelChange)="onFiltroAgenciaCategorias($event)"
+                    [disabled]="!auth.isAdmin()"
+                    ariaLabel="Filtrar categorías por agencia"
+                  />
+                </label>
+              </div>
+
+              @if (cargandoCategorias()) {
+                <p class="cfg-desc">Cargando categorías…</p>
+              } @else if (errorCategorias()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorCategorias() }}</p>
+              } @else if (categoriasSinAcceso()) {
+                <p class="cfg-desc cfg-desc--error">{{ mensajeAgenciaSinAcceso }}</p>
+              } @else {
+                @if (canGestionarUsuarios()) {
+                  <div class="cfg-create-grid">
+                    <form class="cfg-form cfg-form--panel" (ngSubmit)="crearCategoria()">
+                      <h4 class="cfg-form__title">Nueva categoría</h4>
+                      <label>Nombre
+                        <input class="cfg-input" [(ngModel)]="nuevaCategoria.nombre" name="catNombre" required />
+                      </label>
+                      <button type="submit" class="inv-mosaic__cta inv-mosaic__cta--fill" [disabled]="guardandoCatalogo() || !filtroAgenciaCategorias()">
+                        {{ guardandoCatalogo() ? 'Guardando…' : 'Crear categoría' }}
+                      </button>
+                    </form>
+                    <form class="cfg-form cfg-form--panel" (ngSubmit)="crearSubcategoria()">
+                      <h4 class="cfg-form__title">Nueva subcategoría</h4>
+                      <label>Categoría
+                        <app-ui-select
+                          [(ngModel)]="nuevaSubcategoria.categoria_uuid"
+                          name="subCat"
+                          [options]="categoriaOptions()"
+                          placeholder="Seleccionar…"
+                          ariaLabel="Categoría padre"
+                        />
+                      </label>
+                      <label>Nombre
+                        <input class="cfg-input" [(ngModel)]="nuevaSubcategoria.nombre" name="subNombre" required />
+                      </label>
+                      <button type="submit" class="inv-mosaic__cta inv-mosaic__cta--fill" [disabled]="guardandoCatalogo()">
+                        {{ guardandoCatalogo() ? 'Guardando…' : 'Crear subcategoría' }}
+                      </button>
+                    </form>
+                  </div>
+                }
+
+                @if (categoriasConSubs().length === 0) {
+                  <p class="cfg-desc">No hay categorías para esta agencia.</p>
+                } @else {
+                  <ul class="cfg-cat-list cfg-scroll">
+                    @for (c of categoriasConSubs(); track c.uuid) {
+                      <li class="cfg-cat-list__item">
+                        <strong>{{ c.nombre }}</strong>
+                        @if (c.subcategorias.length === 0) {
+                          <span class="cfg-desc">Sin subcategorías</span>
+                        } @else {
+                          <ul class="cfg-tags">
+                            @for (s of c.subcategorias; track s.uuid) {
+                              <li>{{ s.nombre }}</li>
+                            }
+                          </ul>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+            }
+            @case ('qr') {
+              <app-qr-codigos [embedded]="true" />
+            }
+            @case ('aprobaciones') {
+              @if (!canConfigurarFlujos()) {
+                <p class="cfg-desc">Solo bodeguero o administrador pueden ajustar estos parámetros.</p>
+              } @else {
+                <div class="cfg-form cfg-form--narrow" style="margin-bottom: 1rem">
+                  <label>
+                    Agencia
+                    <app-ui-select
+                      [ngModel]="agenciaConfigUuid()"
+                      (ngModelChange)="onAgenciaConfigChange($event)"
+                      name="cfgAgenciaFlujos"
+                      [options]="agenciaFilterOptions()"
+                      [disabled]="!auth.isAdmin()"
+                      ariaLabel="Agencia de la configuración"
+                    />
+                    <small>Los parámetros aplican a solicitudes de esta agencia.</small>
+                  </label>
+                </div>
+                @if (cargandoAgenciaConfig()) {
+                  <p class="cfg-desc">Cargando configuración…</p>
+                }
+                <ul class="cfg-toggles">
+                  <li>
+                    <div>
+                      <strong>Permitir múltiples equipos por solicitud</strong>
+                      <span>Limita el POST de cabecera + líneas (máx. equipos por pedido).</span>
+                    </div>
+                    <button
+                      type="button"
+                      class="cfg-toggle"
+                      [class.cfg-toggle--on]="aprobaciones().multiplesEquipos"
+                      (click)="toggleAprobacion('multiplesEquipos')"
+                      [attr.aria-pressed]="aprobaciones().multiplesEquipos"
+                    >
+                      <span class="cfg-toggle__knob"></span>
+                    </button>
+                  </li>
+                </ul>
+                @if (aprobaciones().multiplesEquipos) {
+                  <form class="cfg-form cfg-form--grid cfg-form--narrow" (ngSubmit)="$event.preventDefault()">
+                    <label>
+                      Máximo de equipos por solicitud
+                      <input
+                        class="cfg-input"
+                        type="number"
+                        min="2"
+                        max="20"
+                        [(ngModel)]="maxEquiposPorSolicitud"
+                        name="maxEquipos"
+                      />
+                      <small>Tope de líneas al crear la solicitud (cabecera + artículos).</small>
+                    </label>
+                  </form>
+                } @else {
+                  <p class="cfg-desc">Con el toggle apagado, cada solicitud admite 1 solo equipo.</p>
+                }
+              }
+            }
+            @case ('notificaciones') {
+              @if (!canConfigurarFlujos()) {
+                <p class="cfg-desc">Solo bodeguero o administrador pueden ajustar estos parámetros.</p>
+              } @else {
+                <div class="cfg-form cfg-form--narrow" style="margin-bottom: 1rem">
+                  <label>
+                    Agencia
+                    <app-ui-select
+                      [ngModel]="agenciaConfigUuid()"
+                      (ngModelChange)="onAgenciaConfigChange($event)"
+                      name="cfgAgenciaNotif"
+                      [options]="agenciaFilterOptions()"
+                      [disabled]="!auth.isAdmin()"
+                      ariaLabel="Agencia de notificaciones"
+                    />
+                  </label>
+                </div>
+                @if (cargandoAgenciaConfig()) {
+                  <p class="cfg-desc">Cargando configuración…</p>
+                }
+                <ul class="cfg-toggles">
+                  <li>
+                    <div>
+                      <strong>Confirmación por correo al usuario</strong>
+                      <span>Si está activo, al aprobar se contempla el envío de confirmación al solicitante.</span>
+                    </div>
+                    <button
+                      type="button"
+                      class="cfg-toggle"
+                      [class.cfg-toggle--on]="aprobaciones().notificarCliente"
+                      (click)="toggleAprobacion('notificarCliente')"
+                      [attr.aria-pressed]="aprobaciones().notificarCliente"
+                    >
+                      <span class="cfg-toggle__knob"></span>
+                    </button>
+                  </li>
+                </ul>
+              }
+            }
+            @case ('plazos') {
+              @if (!canConfigurarFlujos()) {
+                <p class="cfg-desc">Solo bodeguero o administrador pueden ajustar plazos.</p>
+              } @else {
+                <div class="cfg-form cfg-form--narrow" style="margin-bottom: 1rem">
+                  <label>
+                    Agencia
+                    <app-ui-select
+                      [ngModel]="agenciaConfigUuid()"
+                      (ngModelChange)="onAgenciaConfigChange($event)"
+                      [options]="agenciaFilterOptions()"
+                      name="cfgAgenciaPlazos"
+                      [disabled]="!auth.isAdmin()"
+                      ariaLabel="Agencia de plazos"
+                    />
+                    <small>Plazos y alertas de vencimiento por agencia.</small>
+                  </label>
+                </div>
+                @if (cargandoAgenciaConfig()) {
+                  <p class="cfg-desc">Cargando configuración…</p>
+                } @else {
+                  <form class="cfg-form cfg-form--grid cfg-form--narrow" (ngSubmit)="$event.preventDefault()">
+                    <label>
+                      Plazo máximo (días)
+                      <input class="cfg-input" type="number" min="1" max="365" [(ngModel)]="plazos.maximoDias" name="maximoDias" />
+                      <small>Tope entre hoy y la fecha necesaria al crear la solicitud.</small>
+                    </label>
+                    <label>
+                      Alerta antes de vencimiento (días)
+                      <input class="cfg-input" type="number" min="0" max="90" [(ngModel)]="plazos.alertaDias" name="alertaDias" />
+                      <small>Ventana del KPI «por vencer» y alertas previas.</small>
+                    </label>
+                  </form>
+                }
+              }
+            }
+            @case ('organizacion') {
+              @if (cargandoOrganizacion()) {
+                <p class="cfg-desc">Cargando líderes y equipos…</p>
+              } @else if (errorOrganizacion()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorOrganizacion() }}</p>
+              } @else {
+                <p class="cfg-desc">
+                  Un líder recibe artículos de bodega y los reparte entre los integrantes de su
+                  equipo. Puede dirigir varios. Solo un administrador organiza esto.
+                </p>
+
+                <h4 class="cfg-form__title">Líderes</h4>
+                @if (lideres().length === 0) {
+                  <p class="cfg-desc">
+                    Todavía no hay ningún líder. Crea una cuenta con rol «team leader» en
+                    Usuarios y roles, y luego habilítala aquí.
+                  </p>
+                } @else {
+                  <ul class="cfg-users cfg-scroll cfg-scroll--half">
+                    @for (l of lideres(); track l.uuid) {
+                      <li class="cfg-users__item">
+                        <span class="cfg-users__avatar">{{ inicialesDeTexto(l.usuario_nombre) }}</span>
+                        <div class="cfg-users__info">
+                          <strong>{{ l.usuario_nombre || '—' }}</strong>
+                          <span>
+                            {{ l.usuario_correo }}
+                            @if (l.agencia_codigo) { · {{ l.agencia_codigo }} }
+                            · {{ l.cantidad_cuadrillas }} equipo(s)
+                          </span>
+                        </div>
+                        @if (l.activo && l.cantidad_cuadrillas_activas === 0) {
+                          <span class="cfg-role cfg-role--aviso" title="Puede entrar, pero no tiene a nadie a cargo">
+                            Sin equipo
+                          </span>
+                        }
+                        <span class="cfg-role" [class.cfg-role--on]="l.activo" [class.cfg-role--off]="!l.activo">
+                          {{ l.activo ? 'Activo' : 'Desactivado' }}
+                        </span>
+                        @if (canGestionarUsuarios()) {
+                          <div class="cfg-row-actions cfg-users__actions">
+                            @if (l.activo) {
+                              <button
+                                type="button"
+                                class="cfg-row-btn cfg-row-btn--danger"
+                                (click)="desactivarLider(l)"
+                                [attr.aria-label]="'Desactivar a ' + (l.usuario_nombre || 'este líder')"
+                              >
+                                Desactivar
+                              </button>
+                            } @else if (cuentaApagada(l)) {
+                              <span class="cfg-desc cfg-desc--hint">
+                                Su cuenta está apagada. Enciéndela en «Usuarios y
+                                roles» antes de reactivarle.
+                              </span>
+                            } @else {
+                              <button
+                                type="button"
+                                class="cfg-row-btn"
+                                (click)="reactivarLider(l)"
+                                [attr.aria-label]="'Reactivar a ' + (l.usuario_nombre || 'este líder')"
+                              >
+                                Reactivar
+                              </button>
+                            }
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+
+                <h4 class="cfg-form__title">Equipos</h4>
+                @if (cuadrillas().length === 0) {
+                  <p class="cfg-desc">Todavía no hay equipos.</p>
+                } @else {
+                  <ul class="cfg-users cfg-scroll cfg-scroll--half">
+                    @for (c of cuadrillas(); track c.uuid) {
+                      <li class="cfg-users__item">
+                        <span class="cfg-users__avatar">{{ inicialesDeTexto(c.nombre) }}</span>
+                        <div class="cfg-users__info">
+                          <strong>{{ c.nombre }}</strong>
+                          <span>
+                            {{ c.lider_nombre || 'sin líder' }} ·
+                            {{ c.cantidad_integrantes }} integrante(s)
+                          </span>
+                        </div>
+                        <span class="cfg-role" [class.cfg-role--on]="c.activa" [class.cfg-role--off]="!c.activa">
+                          {{ c.activa ? 'Activo' : 'Archivado' }}
+                        </span>
+                        @if (canGestionarUsuarios()) {
+                          <div class="cfg-row-actions cfg-users__actions">
+                            <button
+                              type="button"
+                              class="cfg-row-btn"
+                              (click)="traspasarCuadrilla(c)"
+                              [attr.aria-label]="'Traspasar ' + c.nombre + ' a otro líder'"
+                            >
+                              Traspasar
+                            </button>
+                            <button
+                              type="button"
+                              class="cfg-row-btn"
+                              (click)="editarCuadrilla(c)"
+                              [attr.aria-label]="'Editar ' + c.nombre"
+                            >
+                              Editar
+                            </button>
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+            }
+            @case ('usuarios') {
+              @if (cargandoUsuarios()) {
+                <p class="cfg-desc">Cargando usuarios…</p>
+              } @else if (errorUsuarios()) {
+                <p class="cfg-desc cfg-desc--error">{{ errorUsuarios() }}</p>
+              } @else if (usuarios().length === 0) {
+                <p class="cfg-desc">No hay usuarios registrados.</p>
+              } @else if (usuariosFiltrados().length === 0) {
+                <p class="cfg-desc">No hay usuarios con el filtro seleccionado.</p>
+              } @else {
+                <ul class="cfg-users cfg-scroll">
+                  @for (u of usuariosFiltrados(); track u.id) {
+                    <li class="cfg-users__item">
+                      <span class="cfg-users__avatar">{{ u.iniciales }}</span>
+                      <div class="cfg-users__info"><strong>{{ u.nombre }}</strong><span>{{ u.correo }}</span></div>
+                      <span class="cfg-role cfg-role--{{ u.rol }}">{{ u.rolNombre }}</span>
+                      @if (canGestionarUsuarios()) {
+                        <div class="cfg-row-actions cfg-users__actions">
+                          <button
+                            type="button"
+                            class="cfg-row-view"
+                            (click)="verDetalleUsuario(u)"
+                            [attr.aria-label]="'Ver detalle de ' + u.nombre"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                              <path stroke-linecap="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            class="cfg-row-edit"
+                            (click)="editarUsuario(u)"
+                            [attr.aria-label]="'Editar usuario ' + u.nombre"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                              <path stroke-linecap="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                              <path stroke-linecap="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            class="cfg-toggle"
+                            [class.cfg-toggle--on]="u.activo"
+                            [disabled]="estaUsuarioActualizando(u.id)"
+                            (click)="toggleActivoUsuario(u)"
+                            [attr.aria-pressed]="u.activo"
+                            [attr.aria-label]="(u.activo ? 'Desactivar' : 'Activar') + ' usuario ' + u.nombre"
+                          >
+                            <span class="cfg-toggle__knob"></span>
+                          </button>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('reportar') {
+              <p class="cfg-desc">
+                Descarga el reporte PDF de préstamos y movimientos (mismo formato que en Movimientos).
+              </p>
+              @if (auth.isAdmin()) {
+                <div class="cfg-form cfg-form--narrow" style="margin-bottom: 1rem">
+                  <label>
+                    Agencia
+                    <app-ui-select
+                      [ngModel]="reporteAgenciaUuid()"
+                      (ngModelChange)="reporteAgenciaUuid.set($event)"
+                      name="cfgReporteAgencia"
+                      [options]="reporteAgenciaOptions()"
+                      [disabled]="generandoReporte()"
+                      ariaLabel="Agencia del reporte"
+                    />
+                    <small>Admin puede exportar todas las agencias o una sola.</small>
+                  </label>
+                </div>
+              } @else {
+                <p class="cfg-desc">Se generará el reporte de tu agencia asignada.</p>
+              }
+              <button
+                type="button"
+                class="inv-mosaic__cta inv-mosaic__cta--outline"
+                [disabled]="generandoReporte()"
+                (click)="generarReportePrestamos()"
+              >
+                {{ generandoReporte() ? 'Generando…' : 'Generar reporte' }}
+              </button>
+            }
+            @case ('peligro') {
+              @if (!canConfigurarFlujos()) {
+                <p class="cfg-desc">Solo bodeguero o administrador pueden restablecer la configuración de agencia.</p>
+              } @else {
+                <div class="cfg-form cfg-form--narrow" style="margin-bottom: 1rem">
+                  <label>
+                    Agencia
+                    <app-ui-select
+                      [ngModel]="agenciaConfigUuid()"
+                      (ngModelChange)="onAgenciaConfigChange($event)"
+                      name="cfgAgenciaPeligro"
+                      [options]="agenciaFilterOptions()"
+                      [disabled]="!auth.isAdmin()"
+                      ariaLabel="Agencia a restablecer"
+                    />
+                    <small>Se restablecen plazos, tope de equipos y notificación por correo de esta agencia.</small>
+                  </label>
+                </div>
+                <div class="cfg-danger-grid">
+                  <div class="cfg-danger-item">
+                    <strong>Restablecer configuración de la agencia</strong>
+                    <p>
+                      Vuelve a los valores predeterminados: plazo 30 días, alerta 7 días,
+                      máximo 3 equipos por solicitud y confirmación por correo activa.
+                    </p>
+                    <button
+                      type="button"
+                      class="cfg-danger-link"
+                      (click)="restablecerAjustes()"
+                      [disabled]="guardandoAgenciaConfig() || cargandoAgenciaConfig() || !agenciaConfigUuid()"
+                    >
+                      {{ guardandoAgenciaConfig() ? 'Restableciendo…' : 'Restablecer ajustes' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          }
+        </div>
+
+        @if (muestraGuardarCuenta()) {
+          <footer class="cfg-panel__footer">
+            <button type="button" class="inv-mosaic__cta inv-mosaic__cta--outline" (click)="cancelar()">Cancelar</button>
+            <button type="button" class="inv-mosaic__cta inv-mosaic__cta--fill" (click)="guardar()">Guardar cambios</button>
+          </footer>
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<app-usuario-form-modal
+  [open]="mostrarFormularioUsuario()"
+  [usuario]="usuarioEditando()"
+  (closed)="cerrarFormularioUsuario()"
+  (usuarioCreado)="onUsuarioCreado($event)"
+  (usuarioActualizado)="onUsuarioActualizado($event)"
+  (liderNoHabilitado)="onLiderNoHabilitado($event)"
+/>
+
+<app-usuario-detail-drawer
+  [open]="mostrarDetalleUsuario()"
+  [usuario]="usuarioDetalle()"
+  (closed)="cerrarDetalleUsuario()"
+  (editar)="editarDesdeDetalleUsuario()"
+/>
+
+<app-catalogo-bodega-drawer
+  [open]="mostrarDrawerCatalogo()"
+  [bodega]="bodegaEditando()"
+  [agencia]="agenciaEditando()"
+  [tipoCreacion]="tipoCreacionCatalogo()"
+  [agencias]="agenciasCatalogo()"
+  (closed)="cerrarDrawerCatalogo()"
+  (bodegaCreada)="onBodegaCreada($event)"
+  (bodegaActualizada)="onBodegaActualizada($event)"
+  (agenciaCreada)="onAgenciaCreada($event)"
+  (agenciaActualizada)="onAgenciaActualizada($event)"
+/>
+
+<app-organizacion-drawer
+  [open]="mostrarDrawerOrganizacion()"
+  [tipoCreacion]="tipoCreacionOrganizacion()"
+  [cuadrilla]="cuadrillaEditando()"
+  [liderAReactivar]="liderAReactivar()"
+  [lideres]="lideresActivos()"
+  [cuadrillas]="cuadrillas()"
+  [candidatos]="candidatosALider()"
+  (closed)="cerrarDrawerOrganizacion()"
+  (liderCreado)="onLiderCreado($event)"
+  (cuadrillaCreada)="onCuadrillaCreada($event)"
+  (cuadrillaActualizada)="onCuadrillaActualizada($event)"
+/>

@@ -1,0 +1,63 @@
+// BodegaTI v1.3 — Espejo SCSS de src/assets/tokens.css
+// Usar en archivos .component.scss con @use y color-mix cuando haga falta.
+// En templates/CSS preferir var(--token) definidos en tokens.css.
+
+// ── Marca azul BodegaTI ─────────────────────────────────────────────────────────
+// Aplicación: CTA login, botón +Nuevo equipo, barras "Por agencia", links
+$ui-blue-500: #2563eb; // PRIMARY
+$ui-blue-glow: #4f8bff; // topbar tab activo, avatar EC, acentos login
+$ui-blue-600: #1e50c8; // hover primario
+$ui-blue-700: #1a40a0; // legacy brand-navy
+
+// ── Neutros ink ─────────────────────────────────────────────────────────────
+// Aplicación: textos inventario, bordes cards, canvas #f8fafc
+$ui-ink-900: #0a0f1a;
+$ui-ink-500: #6b7280;
+$ui-ink-200: #e5e7eb;
+$ui-ink-50: #f8fafc;
+
+// ── Estados ─────────────────────────────────────────────────────────────────
+// Ver status-badge y KPI inventario
+$ui-status-success: #10b981; // Disponible
+$ui-status-danger: #ef4444; // En uso
+$ui-status-violet: #8b5cf6; // Reservado
+$ui-status-amber: #d97706; // Mantención / devolución
+$ui-status-warning: #f59e0b;
+$ui-status-info: #3b82f6;
+$ui-status-slate: #64748b;
+
+// ── Superficies modo claro (vista bodeguero) ────────────────────────────────
+$ui-bg-subtle: $ui-ink-50;
+$ui-surface: #ffffff;
+$ui-border: $ui-ink-200;
+$ui-text: $ui-ink-900;
+$ui-text-muted: $ui-ink-500;
+
+// ── Topbar bodeguero (siempre oscuro) ───────────────────────────────────────
+$ui-sidebar-bg: $ui-ink-900;
+$ui-sidebar-item-active-bg: rgba(37, 99, 235, 0.14);
+$ui-sidebar-item-active-fg: $ui-blue-glow;
+
+// ── Login oscuro ────────────────────────────────────────────────────────────
+$ui-bg-dark: #05070a;
+$ui-surface-dark: #0f172a;
+
+// ── Radios inventario / plataforma (ins-* = fuente de verdad) ───────────────
+$ins-border-radius: 4px;
+$ins-border-radius-sm: 2px;
+$ins-border-radius-lg: 6px;
+$ins-border-radius-xl: 8px;
+$ins-border-radius-xxl: 8px;
+
+// Aliases BodegaTI — compatibilidad
+$ui-radius-sm: $ins-border-radius-sm;
+$ui-radius-md: $ins-border-radius;
+$ui-radius-lg: $ins-border-radius-lg;
+$ui-radius-xl: $ins-border-radius-xl;
+$ui-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+$ui-shadow-blue: 0 8px 24px rgba(37, 99, 235, 0.25);
+$ui-grad-primary: linear-gradient(135deg, #{$ui-blue-500} 0%, #{$ui-blue-glow} 100%);
+
+@function ui-status-mix($status-color, $pct: 12%) {
+  @return color-mix(in oklab, $status-color $pct, transparent);
+}

@@ -1,0 +1,132 @@
+/**
+ * SELECT de plataforma — ÚNICA fuente de verdad.
+ *
+ * Regla para componentes:
+ *   - NO estilar `select` (ni appearance, padding, border, background*).
+ *   - Variantes solo con variables CSS en el contenedor padre, p.ej.:
+ *       .mi-toolbar { --ui-select-bg: transparent; --ui-select-border: none; }
+ *   - Inputs de texto: usa `.input:not(select)` o `input.input`, nunca `background`
+ *     shorthand sobre reglas que también apliquen a <select>.
+ */
+
+select:not([multiple]):not([size]) {
+  /* Tokens de control (sobreescritos por contexto) */
+  --_sel-min-h: var(--ui-select-min-h, 2.25rem);
+  --_sel-pad: var(--ui-select-pad, 0.45rem 2.2rem 0.45rem 0.75rem);
+  --_sel-radius: var(--ui-select-radius, var(--ins-border-radius, var(--ui-radius-md, 4px)));
+  --_sel-border: var(
+    --ui-select-border,
+    1px solid color-mix(in srgb, var(--border, #e2e8f0) 90%, transparent)
+  );
+  --_sel-bg: var(--ui-select-bg, var(--surface, #ffffff));
+  --_sel-color: var(--ui-select-color, var(--text-primary, #0f172a));
+  --_sel-size: var(--ui-select-font-size, 0.88rem);
+  --_sel-weight: var(--ui-select-font-weight, 500);
+  --_sel-chevron: var(
+    --ui-select-chevron,
+    var(
+      --select-chevron,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    )
+  );
+  --_sel-chevron-pos: var(--ui-select-chevron-pos, right 0.7rem center);
+  --_sel-chevron-size: var(--ui-select-chevron-size, 0.85rem);
+
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: var(--_sel-min-h) !important;
+  padding: var(--_sel-pad) !important;
+  border: var(--_sel-border) !important;
+  border-radius: var(--_sel-radius);
+  font-family: inherit;
+  font-size: var(--_sel-size);
+  font-weight: var(--_sel-weight);
+  line-height: 1.35;
+  color: var(--_sel-color);
+  cursor: pointer;
+
+  /* Nunca usar `background` shorthand: se pierde el chevron. */
+  background-color: var(--_sel-bg) !important;
+  background-image: var(--_sel-chevron) !important;
+  background-repeat: no-repeat !important;
+  background-position: var(--_sel-chevron-pos) !important;
+  background-size: var(--_sel-chevron-size) !important;
+
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &::-ms-expand {
+    display: none !important;
+  }
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-select-focus-ring, var(--ui-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.25)));
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-image: var(
+      --select-chevron-disabled,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    ) !important;
+  }
+
+  option,
+  optgroup {
+    background-color: var(--surface-elevated, var(--surface, #ffffff));
+    color: var(--text-primary, #0f172a);
+  }
+}
+
+select.input:not([multiple]):not([size]) {
+  width: 100%;
+}
+
+/* --- Contextos: solo variables (no rules sobre el chrome del select) --- */
+
+.mov-toolbar__filter,
+.usr-toolbar__filter,
+.inv-toolbar__filter {
+  --ui-select-min-h: 1.55rem;
+  --ui-select-pad: 0.15rem 1.5rem 0.15rem 0.25rem;
+  --ui-select-border: none;
+  --ui-select-bg: transparent;
+  --ui-select-color: var(--dash-text, var(--text-primary));
+  --ui-select-font-size: inherit;
+  --ui-select-font-weight: 600;
+  --ui-select-chevron-pos: right 0.12rem center;
+  --ui-select-chevron-size: 0.82rem;
+  --ui-select-focus-ring: none;
+}
+
+.inv-table-filter,
+.inv__filters,
+.ui-drawer__card,
+.art-form,
+.usr-form,
+.dev-modal__panel {
+  --ui-select-min-h: 2.1rem;
+  --ui-select-pad: 0.4rem 2.15rem 0.4rem 0.65rem;
+  --ui-select-font-size: 0.84rem;
+  --ui-select-bg: var(--dash-filter-bg, var(--surface));
+  --ui-select-border: 1px solid
+    color-mix(in srgb, var(--dash-border, var(--border, #e2e8f0)) 70%, transparent);
+  --ui-select-color: var(--dash-text, var(--text-primary));
+  --ui-select-radius: var(--dash-radius-btn, var(--ins-border-radius, 4px));
+}
+
+.ui-drawer__card select:not([multiple]):not([size]),
+.art-form select:not([multiple]):not([size]),
+.usr-form select:not([multiple]):not([size]),
+.dev-modal__panel select:not([multiple]):not([size]) {
+  width: 100%;
+}

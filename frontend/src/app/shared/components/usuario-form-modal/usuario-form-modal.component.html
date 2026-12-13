@@ -1,0 +1,147 @@
+@if (drawerVisible) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="usr-form-modal-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">{{ esEdicion ? 'Gestión de acceso' : 'Registro de acceso' }}</p>
+            <h2 id="usr-form-modal-title">{{ esEdicion ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+            <p>{{ esEdicion ? 'Actualiza los datos de acceso del usuario.' : 'Configura el acceso inicial del usuario.' }}</p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <form class="usr-form" (ngSubmit)="enviar()">
+            <label class="usr-form__field usr-form__field--full">
+              <span class="usr-form__label">Nombre completo</span>
+              <input
+                class="usr-form__input"
+                [(ngModel)]="form.nombre"
+                name="usrNombre"
+                placeholder="Ej. María González"
+                autocomplete="name"
+                required
+              />
+            </label>
+
+            <label class="usr-form__field usr-form__field--full">
+              <span class="usr-form__label">Correo electrónico</span>
+              <input
+                class="usr-form__input"
+                type="email"
+                [(ngModel)]="form.correo"
+                name="usrCorreo"
+                placeholder="correo@empresa.com"
+                autocomplete="email"
+                required
+              />
+            </label>
+
+            <label class="usr-form__field">
+              <span class="usr-form__label">Rol</span>
+              <app-ui-select
+                [(ngModel)]="form.rol_uuid"
+                name="usrRol"
+                [options]="rolOptions"
+                ariaLabel="Rol"
+              />
+            </label>
+
+            <label class="usr-form__field">
+              <span class="usr-form__label">Agencia</span>
+              <app-ui-select
+                [(ngModel)]="form.agencia_uuid"
+                name="usrAgencia"
+                [options]="agenciaOptions"
+                placeholder="Seleccionar…"
+                ariaLabel="Agencia"
+              />
+            </label>
+
+            @if (pideCuadrilla) {
+              <label class="usr-form__field usr-form__field--full">
+                <span class="usr-form__label">Nombre de su primer equipo</span>
+                <input
+                  class="usr-form__input"
+                  type="text"
+                  name="usrCuadrilla"
+                  maxlength="120"
+                  placeholder="Ej. Equipo Norte"
+                  [(ngModel)]="form.cuadrilla_nombre"
+                />
+                <span class="usr-form__hint">
+                  Un jefe de equipo necesita a quién dirigir. Se crea junto con la
+                  cuenta y podrás cambiarle el nombre después.
+                </span>
+              </label>
+            }
+
+            <label class="usr-form__field usr-form__field--full">
+              <span class="usr-form__label">{{ esEdicion ? 'Contraseña' : 'Contraseña temporal' }}</span>
+              @if (!esEdicion) {
+                <p class="usr-form__hint">
+                  Se asigna automáticamente la clave temporal
+                  <strong>{{ passwordTemporalDefault }}</strong>.
+                  Comunícasela al usuario; deberá cambiarla en su primer ingreso.
+                </p>
+              }
+              <input
+                class="usr-form__input"
+                [type]="esEdicion ? 'password' : 'text'"
+                [(ngModel)]="form.password"
+                name="usrPassword"
+                [placeholder]="esEdicion ? 'Dejar en blanco para no cambiar' : passwordTemporalDefault"
+                [minlength]="esEdicion ? 0 : 8"
+                autocomplete="new-password"
+                [required]="!esEdicion"
+                [readonly]="!esEdicion"
+              />
+            </label>
+
+            <div class="usr-form__status usr-form__field--full">
+              <div>
+                <strong>Estado</strong>
+                <small>
+                  @if (esEdicion) {
+                    El estado se gestiona desde el toggle en la lista de usuarios.
+                  } @else {
+                    Al crear, el usuario queda activo por defecto en el sistema.
+                  }
+                </small>
+              </div>
+              <span class="usr-form__badge" [class.usr-form__badge--inactive]="esEdicion && !form.activo">
+                {{ form.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </div>
+
+            @if (error) {
+              <p class="usr-form__error usr-form__field--full" role="alert">{{ error }}</p>
+            }
+
+            <div class="usr-form__actions usr-form__field--full">
+              <button type="button" class="usr-form__btn usr-form__btn--ghost" (click)="cerrar()" [disabled]="guardando">
+                Cancelar
+              </button>
+              <button type="submit" class="usr-form__btn usr-form__btn--primary" [disabled]="guardando">
+                {{ guardando ? 'Guardando…' : (esEdicion ? 'Guardar cambios' : 'Crear usuario') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </aside>
+  </div>
+}

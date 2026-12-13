@@ -1,0 +1,4 @@
+# Contraseña de la base y clave de firma
+.env
+.env.*
+!.env.example

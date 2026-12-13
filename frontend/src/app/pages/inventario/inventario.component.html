@@ -1,0 +1,873 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Accesos rápidos">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'dashboard'"
+          (click)="setVistaPanel('dashboard')"
+          aria-label="Panel"
+          title="Panel"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+          </svg>
+          <span>Panel</span>
+        </button>
+      </div>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (cat of railCategorias(); track cat.categoriaUuid) {
+          <button
+            type="button"
+            class="inv-rail__btn"
+            [class.inv-rail__btn--active]="vistaPanel() === cat.id"
+            (click)="setVistaPanel(cat.id)"
+            [attr.aria-label]="cat.ariaLabel"
+            [title]="cat.label"
+          >
+            @switch (cat.id) {
+              @case ('equipos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path stroke-linecap="round" d="M2 20h20" />
+                </svg>
+              }
+              @case ('perifericos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="7" y="2" width="10" height="18" rx="5" />
+                  <path stroke-linecap="round" d="M12 6v4" />
+                </svg>
+              }
+              @case ('audio') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+                  <path stroke-linecap="round" d="M15.54 8.46a5 5 0 010 7.07M18.07 5.93a9 9 0 010 12.14" />
+                </svg>
+              }
+              @case ('filmacion') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h4l2-2h4l2 2h4v10H4V8z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              }
+              @case ('stands') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="5" y="3" width="14" height="11" rx="1.5" />
+                  <path stroke-linecap="round" d="M8 21h8" />
+                  <path stroke-linecap="round" d="M12 14v7" />
+                  <path stroke-linecap="round" d="M9 14L7 21M15 14l2 7" />
+                </svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="4" y="4" width="7" height="7" rx="1" />
+                  <rect x="13" y="4" width="7" height="7" rx="1" />
+                  <rect x="4" y="13" width="7" height="7" rx="1" />
+                  <rect x="13" y="13" width="7" height="7" rx="1" />
+                </svg>
+              }
+            }
+            <span>{{ cat.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <a
+            routerLink="/admin/configuracion"
+            [queryParams]="{ grupo: 'dashboard' }"
+            class="inv-rail__btn"
+            aria-label="Configuración"
+            title="Configuración"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /></svg>
+            <span>Config</span>
+          </a>
+          <button type="button" class="inv-rail__btn" (click)="cerrarSesion()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <header class="inv-toolbar">
+      <div class="inv-toolbar__search" [class.is-open]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3-3" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Buscar equipo, código o agencia..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="onBusquedaInput($event)"
+          (focus)="onBusquedaFocus()"
+          autocomplete="off"
+          role="combobox"
+          [attr.aria-expanded]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0"
+          aria-autocomplete="list"
+          aria-controls="inv-search-suggest"
+        />
+        @if (sugerenciasAbiertas() && sugerenciasBusqueda().length > 0) {
+          <ul class="inv-toolbar__suggest" id="inv-search-suggest" role="listbox">
+            @for (s of sugerenciasBusqueda(); track s.id) {
+              <li role="option">
+                <button
+                  type="button"
+                  class="inv-toolbar__suggest-item"
+                  (mousedown)="$event.preventDefault(); seleccionarSugerencia(s)"
+                >
+                  <span class="inv-toolbar__suggest-tipo inv-toolbar__suggest-tipo--{{ s.tipo }}">
+                    {{ labelTipoSugerencia(s.tipo) }}
+                  </span>
+                  <span class="inv-toolbar__suggest-text">
+                    <strong>{{ s.titulo }}</strong>
+                    <span>{{ s.subtitulo }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (sugerenciasAbiertas() && busqueda().trim().length > 0) {
+          <div class="inv-toolbar__suggest inv-toolbar__suggest--empty" role="status">
+            Sin coincidencias
+          </div>
+        }
+      </div>
+
+      @if (mostrarFiltroSubcategoria()) {
+        <label class="inv-toolbar__filter">
+          <span>Subcategoría</span>
+          <app-ui-select
+            variant="embed"
+            [options]="filtroSubcategoriaOptions()"
+            [ngModel]="filtroSubcategoriaUuid()"
+            (ngModelChange)="filtroSubcategoriaUuid.set($event)"
+            ariaLabel="Filtrar por subcategoría"
+          />
+        </label>
+      }
+
+      <button
+        type="button"
+        class="inv-mosaic__cta inv-mosaic__cta--outline inv-toolbar__filtrar"
+        [class.is-active]="hayFiltrosEnriquecidos()"
+        (click)="abrirFiltroDrawer()"
+        title="Filtros de búsqueda enriquecida"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16M7 12h10M10 19h4" />
+        </svg>
+        Filtrar
+        @if (hayFiltrosEnriquecidos()) {
+          <span class="inv-toolbar__filtrar-dot" aria-hidden="true"></span>
+        }
+      </button>
+
+      @if (canCrearArticulo()) {
+        <button
+          type="button"
+          class="inv-mosaic__cta inv-mosaic__cta--outline inv-toolbar__doc"
+          [disabled]="generandoReporteInventario()"
+          (click)="descargarReporteInventarioAgencia()"
+          title="Descargar PDF del inventario de la agencia actual"
+        >
+          {{ generandoReporteInventario() ? 'Generando…' : 'Descargar inventario' }}
+        </button>
+        <button
+          type="button"
+          class="inv-mosaic__cta inv-mosaic__cta--fill inv-toolbar__new"
+          (click)="abrirNuevoArticulo()"
+        >
+          + Nuevo artículo
+        </button>
+      }
+    </header>
+
+    @if (vistaPanel() === 'dashboard') {
+      <div class="inv-mosaic">
+        <div class="inv-mosaic__left">
+          <!-- Total Balance → Total equipos -->
+          <article class="inv-glass inv-glass--chart" [class.is-loading]="existenciasCargando()">
+            <div class="inv-glass__head">
+              <div>
+                <span class="inv-glass__eyebrow">Total equipos</span>
+                <button type="button" class="inv-glass__amount-btn" (click)="alClickearResumen('total')"
+                  (mouseenter)="setChartHover('total')"
+                  (mouseleave)="clearChartHover()"
+                >
+                  @let totalParts = totalAmountParts(stats().total);
+                  <strong class="inv-glass__amount">
+                    @if (totalParts.prefix) {
+                      {{ totalParts.prefix }}
+                    }
+                    <span class="inv-glass__amount-accent">{{ totalParts.accent }}</span>
+                  </strong>
+                </button>
+              </div>
+              <div class="inv-glass__filters" role="tablist">
+                @for (p of [
+                  { id: '1year', label: '1 año' },
+                  { id: '6month', label: '6 meses' },
+                  { id: '3month', label: '3 meses' },
+                  { id: '1month', label: '1 mes' }
+                ]; track p.id) {
+                  <button
+                    type="button"
+                    [class.is-active]="chartPeriod() === p.id"
+                    (click)="setChartPeriod($any(p.id))"
+                  >
+                    {{ p.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="inv-estadisticas" role="tablist" aria-label="Estadísticas por estado">
+              @for (e of estadisticasEstado(); track e.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="inv-estadistica inv-estadistica--{{ e.id }}"
+                  [class.is-active]="esEstadisticaActiva(e.id)"
+                  [attr.aria-selected]="esEstadisticaActiva(e.id)"
+                  (click)="activarEstadistica(e.id)"
+                  (mouseenter)="setChartHoverEstadistica(e.id)"
+                  (mouseleave)="clearChartHover()"
+                >
+                  <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                  <span class="inv-estadistica__label">{{ e.label }}</span>
+                  <strong class="inv-estadistica__value">{{ e.value }}</strong>
+                  <span class="inv-estadistica__pct">{{ e.pct }}%</span>
+                </button>
+              }
+            </div>
+
+            @let vp = chartViewport();
+            <div class="inv-glass__chart-wrap" (mouseleave)="clearChartHover()">
+              <svg [attr.viewBox]="'0 0 ' + vp.w + ' ' + vp.h" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="invArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4f8bff" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#4f8bff" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                @for (series of chartSeries(); track series.id) {
+                  @if (series.showArea) {
+                    <polygon class="inv-chart-series__area" [attr.points]="series.area" fill="url(#invArea)" />
+                  }
+                }
+                @for (series of chartLayers(); track series.id) {
+                  <g
+                    class="inv-chart-series inv-chart-series--{{ series.id }}"
+                    [class.is-hovered]="chartHover() === series.id"
+                    (mouseenter)="setChartHover(series.id)"
+                  >
+                    <polyline class="inv-chart-series__hit" [attr.points]="series.line" />
+                    <polyline
+                      class="inv-chart-series__line"
+                      [attr.points]="series.line"
+                      [attr.stroke]="series.color"
+                      [attr.stroke-width]="series.strokeWidth"
+                    />
+                  </g>
+                }
+              </svg>
+              <div class="inv-chart-dots" aria-hidden="true">
+                @for (series of chartSeries(); track series.id) {
+                  <span
+                    class="inv-chart-dot inv-chart-dot--{{ series.id }}"
+                    [class.is-hovered]="chartHover() === series.id"
+                    [style.left.%]="chartTooltipLeftPct(series)"
+                    [style.top.%]="chartDotTopPct(series)"
+                  ></span>
+                }
+              </div>
+              @if (chartHoveredSeries(); as series) {
+                <div
+                  class="inv-glass__tooltip inv-glass__tooltip--{{ series.id }} inv-glass__tooltip--side-{{ chartTooltipSide(series) }}"
+                  [style.left.%]="chartTooltipLeftPct(series)"
+                  [style.top.%]="chartTooltipTopPct(series)"
+                >
+                  <span>
+                    <strong>{{ series.value }}</strong>
+                    @if (series.id === 'total') {
+                      equipos
+                    } @else {
+                      {{ series.label.toLowerCase() }}
+                    }
+                  </span>
+                  <strong>{{ series.hint }}</strong>
+                </div>
+              }
+            </div>
+          </article>
+
+          <div class="inv-mosaic__bottom inv-mosaic__bottom--inventario">
+            <!-- Trusted CTA: agencias activas (también cambian el tenant) -->
+            <article #agenciasCard class="inv-glass inv-glass--promo inv-agencias-card">
+              <strong>Operación TI unificada en todas nuestras agencias</strong>
+              <p>Inventario centralizado, trazabilidad y soporte operativo en cada sede.</p>
+              <ul class="inv-promo-agencias" aria-label="Agencias activas">
+                @for (ag of agenciasActivasLista(); track ag.uuid) {
+                  <li>
+                    <button
+                      type="button"
+                      class="inv-promo-agencias__item"
+                      [class.is-selected]="ag.selected"
+                      [disabled]="!puedeCambiarTenant() || ag.selected"
+                      (click)="seleccionarTenant(ag.uuid)"
+                      [attr.aria-current]="ag.selected ? 'true' : null"
+                      [attr.aria-label]="
+                        ag.selected ? ag.label + ' (agencia actual)' : 'Cambiar a ' + ag.label
+                      "
+                    >
+                      <img class="inv-promo-agencias__logo" [src]="ag.logo" [alt]="" width="22" height="22" />
+                      <span class="inv-promo-agencias__name">{{ ag.label }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="inv-promo-agencias__empty">Sin agencias activas.</li>
+                }
+              </ul>
+            </article>
+
+            <!-- Existencias por agencia -->
+            <article
+              #existenciasCard
+              class="inv-glass inv-glass--bars inv-existencias-agencia"
+              [class.is-expanded]="detalleAgenciasAbierto()"
+              [class.is-loading]="existenciasCargando()"
+              [style.height.px]="existenciasAlturaStylePx()"
+              [style.min-height.px]="existenciasAlturaCerradaPx()"
+              [style.--inv-existencias-bars-h.px]="existenciasBarsHPx()"
+            >
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Existencias por agencia</span>
+                  <p class="inv-bars-head__summary">
+                    <strong>{{ resumenExistencias().total }}</strong> equipos ·
+                    <strong>{{ resumenExistencias().disponibles }}</strong> disp. ·
+                    <strong>{{ resumenExistencias().reservado }}</strong> res. ·
+                    <strong>{{ resumenExistencias().enUso }}</strong> en uso ·
+                    <strong>{{ resumenExistencias().mantencion }}</strong> mant. ·
+                    <strong>{{ resumenExistencias().chatarra }}</strong> chat. ·
+                    <strong>{{ resumenExistencias().noDisponible }}</strong> no disp.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="inv-bars-head__plus"
+                  [class.is-open]="detalleAgenciasAbierto()"
+                  (click)="toggleDetalleAgencias()"
+                  [attr.aria-expanded]="detalleAgenciasAbierto()"
+                  aria-label="Expandir existencias por agencia"
+                >
+                  +
+                </button>
+              </div>
+              <div class="inv-bars">
+                @for (ag of porAgencia(); track ag.id) {
+                  <div class="inv-bars__col" [class.is-selected]="ag.selected" [class.is-empty]="ag.count === 0">
+                    <span
+                      class="inv-bars__count"
+                      [class.inv-bars__count--hi]="ag.highlight"
+                      [class.inv-bars__count--sel]="ag.selected"
+                    >{{ ag.count }}</span>
+                    <div
+                      class="inv-bars__bar"
+                      [class.inv-bars__bar--hi]="ag.highlight"
+                      [class.inv-bars__bar--sel]="ag.selected"
+                      [style.height.%]="ag.pct"
+                    ></div>
+                    <span class="inv-bars__month" [class.inv-bars__month--sel]="ag.selected">{{ ag.label }}</span>
+                  </div>
+                }
+              </div>
+              <div class="inv-bars-expand" [class.is-open]="detalleAgenciasAbierto()">
+                <div class="inv-bars-expand__inner">
+                  <ul class="inv-bars-detail">
+                    @for (ag of porAgencia(); track ag.id) {
+                      <li class="inv-bars-detail__row" [class.is-selected]="ag.selected">
+                        <span class="inv-bars-detail__name">{{ ag.label }}</span>
+                        <span class="inv-bars-detail__total">{{ ag.count }}</span>
+                        @if (ag.disponibles > 0) {
+                          <span class="inv-bars-detail__plus">+{{ ag.disponibles }} disp.</span>
+                        } @else {
+                          <span class="inv-bars-detail__plus inv-bars-detail__plus--muted">0 disp.</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Rail derecho: My Cards + botones + transacciones -->
+        <aside class="inv-mosaic__right">
+          <section class="inv-glass inv-glass--cards" [class.is-loading]="existenciasCargando()">
+            <div class="inv-wallet-head">
+              <h2>Mis resúmenes</h2>
+              <span class="inv-wallet-hint">{{ existenciasCargando() ? 'Cargando…' : 'Toca una tarjeta' }}</span>
+            </div>
+            <div
+              class="inv-wallet inv-wallet--inventario"
+              [class.inv-wallet--drawer-open]="resumenDrawerAbierto()"
+              [attr.data-expanded-card]="resumenDrawerAbierto() ? resumenActivo() : null"
+            >
+              @for (card of resumenCards(); track card.id) {
+                <div
+                  class="inv-wallet__layer"
+                  [attr.data-stack]="stackIndex(card.id)"
+                  [class.is-expanded]="resumenDrawerVisible(card.id)"
+                >
+                  <button
+                    type="button"
+                    class="inv-wallet__card inv-wallet__card--{{ card.id }}"
+                    [attr.data-stack]="stackIndex(card.id)"
+                    [class.is-expanded]="resumenDrawerVisible(card.id)"
+                    (click)="alClickearResumen(card.id)"
+                  >
+                    <div class="inv-wallet__face-block">
+                      <div class="inv-wallet__card-top">
+                        <span>{{ card.label }}</span>
+                        @if (stackIndex(card.id) === 0 && card.pct !== null) {
+                          <div class="inv-wallet__top-end">
+                            <span class="inv-wallet__pct">{{ card.pct }}%</span>
+                            @if (card.id === 'total') {
+                              <span class="inv-wallet__chip" aria-hidden="true"></span>
+                            }
+                          </div>
+                        }
+                      </div>
+                      <strong>{{ card.value }}</strong>
+                      <span class="inv-wallet__sub">{{ card.sub }}</span>
+                    </div>
+
+                    @if (stackIndex(card.id) === 0) {
+                      <div
+                        class="inv-wallet__drawer"
+                        [class.is-open]="resumenDrawerVisible(card.id)"
+                        [id]="'resumen-drawer-' + card.id"
+                      >
+                        <div class="inv-wallet__drawer-inner" (click)="$event.stopPropagation()">
+                          <p class="inv-wallet__drawer-text">{{ card.detalle }}</p>
+                          <ul class="inv-wallet__metrics">
+                            @for (m of metricasResumen(card.id); track m.label) {
+                              <li>
+                                <span>{{ m.label }}</span>
+                                <strong>{{ m.value }}</strong>
+                              </li>
+                            }
+                          </ul>
+                          <p class="inv-wallet__drawer-agency">{{ nombreAgenciaTabla() }}</p>
+                        </div>
+                      </div>
+                    }
+                  </button>
+
+                  @if (stackIndex(card.id) === 0) {
+                    <button
+                      type="button"
+                      class="inv-wallet__chevron-btn"
+                      (click)="toggleResumenDrawer($event, card.id)"
+                      [attr.aria-expanded]="resumenDrawerVisible(card.id)"
+                      [attr.aria-controls]="'resumen-drawer-' + card.id"
+                      [attr.aria-label]="(resumenDrawerVisible(card.id) ? 'Ocultar' : 'Mostrar') + ' detalle de ' + card.label"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          <section class="inv-glass inv-glass--tx">
+            <h2>Movimientos recientes</h2>
+            <ul class="inv-tx">
+              @for (m of movimientosRecientes(); track m.id) {
+                <li class="inv-tx__item-wrap">
+                  <button
+                    type="button"
+                    class="inv-tx__item inv-tx__item--link"
+                    (click)="irAMovimiento(m)"
+                    [attr.aria-label]="'Ir a movimiento ' + m.referencia"
+                  >
+                    <span class="inv-tx__icon inv-tx__icon--{{ m.icono }}">
+                      @switch (m.icono) {
+                        @case ('entrega') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 3v12M7 10l5 5 5-5" /></svg>
+                        }
+                        @case ('devolucion') {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M5 13l4 4L19 7" /></svg>
+                        }
+                        @default {
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="12" rx="2" /></svg>
+                        }
+                      }
+                    </span>
+                    <div class="inv-tx__body">
+                      <strong>{{ m.titulo }}</strong>
+                      <span>{{ m.tiempo }} · {{ m.subtitulo }}</span>
+                    </div>
+                    <span class="inv-tx__amount" [class.inv-tx__amount--pos]="m.positivo">{{ m.monto }}</span>
+                  </button>
+                  <div class="inv-tx__hover" role="tooltip">
+                    <p class="inv-tx__hover-title">{{ m.articuloCodigo }} — {{ m.articuloNombre }}</p>
+                    <dl class="inv-tx__hover-dl">
+                      <div><dt>Referencia</dt><dd>{{ m.referencia }}</dd></div>
+                      <div><dt>Solicitante</dt><dd>{{ m.usuarioNombre }}</dd></div>
+                      <div><dt>Estado</dt><dd>{{ labelEstadoMovimiento(m.estadoNombre) }}</dd></div>
+                      <div><dt>Fecha</dt><dd>{{ fechaMovimientoCorta(m.fechaMovimiento) }}</dd></div>
+                    </dl>
+                    <p class="inv-tx__hover-hint">Clic para ir al movimiento</p>
+                  </div>
+                </li>
+              } @empty {
+                <li class="inv-tx__empty">Sin movimientos recientes.</li>
+              }
+            </ul>
+          </section>
+        </aside>
+      </div>
+    } @else {
+      <section class="inv-glass inv-glass--table">
+        <div class="inv-table-head">
+          <div>
+            <h2>{{ tituloVistaLista() }}</h2>
+            <p>{{ articulosFiltrados().length }} registros</p>
+          </div>
+        </div>
+        <div class="inv-table-tabs">
+          <button
+            type="button"
+            [class.is-active]="filtroEstadoUuid() === 'todos'"
+            (click)="setFiltroEstado('todos')"
+          >Todos</button>
+          @for (e of estadosDisponibles(); track e.uuid) {
+            <button
+              type="button"
+              [class.is-active]="filtroEstadoUuid() === e.uuid"
+              (click)="setFiltroEstado(e.uuid)"
+            >{{ e.estado }}</button>
+          }
+        </div>
+        <div class="inv-table-scroll inv-table-scroll--pan-x">
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>N° serie</th>
+                <th>Artículo</th>
+                <th class="inv-table__col--secondary">Marca</th>
+                @if (esVistaBodega()) {
+                  <th class="inv-table__col--secondary">Color</th>
+                } @else {
+                  <th class="inv-table__col--secondary">Modelo</th>
+                }
+                <th class="inv-table__col--secondary">Subcategoría</th>
+                <th class="inv-table__col--secondary">Agencia</th>
+                <th class="inv-table__col--estado">Estado</th>
+                <th class="inv-table__col--estado-inicial">Estado inicial</th>
+                <th class="inv-table__col--asignacion">Asignado</th>
+                <th class="inv-table__col--asignacion">Aprobado por</th>
+                <th class="inv-table__col--asignacion">Devolución</th>
+                <th class="inv-table__actions-col" aria-label="Acciones"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (art of articulosFiltrados(); track art.uuid) {
+                <tr
+                  [attr.id]="'inv-art-' + art.uuid"
+                  [class.inv-table__row--resaltada]="articuloResaltadoId() === art.uuid"
+                  [class.inv-table__row--kit-open]="kitFilaAbierta(art)"
+                >
+                  <td><code>{{ art.numero_serie || '—' }}</code></td>
+                  <td><strong>{{ art.nombre }}</strong></td>
+                  <td class="inv-table__col--secondary">{{ art.marca || '—' }}</td>
+                  @if (esVistaBodega()) {
+                    <td class="inv-table__col--secondary">{{ art.color || '—' }}</td>
+                  } @else {
+                    <td class="inv-table__col--secondary">{{ art.modelo || '—' }}</td>
+                  }
+                  <td class="inv-table__col--secondary">{{ nombreSubcategoria(art) }}</td>
+                  <td class="inv-table__col--secondary">{{ nombreAgenciaTabla() }}</td>
+                  <td class="inv-table__col--estado">
+                    <div class="inv-kit-estado">
+                      @let badge = badgeArticulo(art);
+                      <app-status-badge
+                        [tipo]="badge.tipo"
+                        [label]="badge.label"
+                        [fondoColor]="badge.fondoColor"
+                        [textoColor]="badge.textoColor"
+                      />
+                      @if (esAccesorioKit(art)) {
+                        <button
+                          type="button"
+                          class="inv-kit-chip"
+                          [class.is-open]="kitFilaAbierta(art)"
+                          (click)="toggleKitFila(art, $event)"
+                          [attr.aria-expanded]="kitFilaAbierta(art)"
+                          [attr.aria-label]="'Pertenece a ' + (art.kit_padre_nombre || 'un equipo')"
+                          title="Pertenece a un equipo"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                          </svg>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                  <td class="inv-table__col--estado-inicial">
+                    @let inicial = badgeInicial(art);
+                    @if (inicial) {
+                      <app-status-badge
+                        [tipo]="inicial.tipo"
+                        [label]="inicial.label"
+                        [fondoColor]="inicial.fondoColor"
+                        [textoColor]="inicial.textoColor"
+                      />
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="inv-table__col--asignacion">{{ nombreAsignado(art) }}</td>
+                  <td class="inv-table__col--asignacion">{{ nombreAprobadoPor(art) }}</td>
+                  <td class="inv-table__col--asignacion">{{ fechaDevolucionArticulo(art) }}</td>
+                  <td class="inv-table__actions-col">
+                    <div class="inv-table__actions">
+                      <button
+                        type="button"
+                        class="inv-table-menu inv-table-menu--opts"
+                        (click)="toggleMenuFila($event, art)"
+                        [attr.aria-expanded]="articuloMenu()?.uuid === art.uuid"
+                        aria-haspopup="menu"
+                        [attr.aria-label]="'Opciones de ' + (art.numero_serie || art.nombre)"
+                        title="Opciones"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <circle cx="12" cy="5" r="1.75" />
+                          <circle cx="12" cy="12" r="1.75" />
+                          <circle cx="12" cy="19" r="1.75" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                @if (esAccesorioKit(art) && kitFilaAbierta(art)) {
+                  @let padre = padreDelKit(art);
+                  <tr class="inv-table__kit">
+                    @if (padre) {
+                      <td><code>{{ padre.numero_serie || '—' }}</code></td>
+                      <td>
+                        <span class="inv-kit-inline__tag">Pertenece a</span>
+                        <strong>{{ padre.nombre }}</strong>
+                      </td>
+                      <td class="inv-table__col--secondary">{{ textoFichaVista(padre.marca) }}</td>
+                      @if (esVistaBodega()) {
+                        <td class="inv-table__col--secondary">{{ textoFichaVista(padre.color) }}</td>
+                      } @else {
+                        <td class="inv-table__col--secondary">{{ textoFichaVista(padre.modelo) }}</td>
+                      }
+                      <td class="inv-table__col--secondary">{{ nombreSubcategoria(padre) }}</td>
+                      <td class="inv-table__col--secondary">{{ nombreAgenciaTabla() }}</td>
+                      <td class="inv-table__col--estado">
+                        @let badgePadre = badgeArticulo(padre);
+                        <app-status-badge
+                          [tipo]="badgePadre.tipo"
+                          [label]="badgePadre.label"
+                          [fondoColor]="badgePadre.fondoColor"
+                          [textoColor]="badgePadre.textoColor"
+                        />
+                      </td>
+                      <td class="inv-table__col--estado-inicial">
+                        @let inicialPadre = badgeInicial(padre);
+                        @if (inicialPadre) {
+                          <app-status-badge
+                            [tipo]="inicialPadre.tipo"
+                            [label]="inicialPadre.label"
+                            [fondoColor]="inicialPadre.fondoColor"
+                            [textoColor]="inicialPadre.textoColor"
+                          />
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="inv-table__col--asignacion">{{ nombreAsignado(padre) }}</td>
+                      <td class="inv-table__col--asignacion">{{ nombreAprobadoPor(padre) }}</td>
+                      <td class="inv-table__col--asignacion">{{ fechaDevolucionArticulo(padre) }}</td>
+                      <td class="inv-table__actions-col"></td>
+                    } @else {
+                      <td colspan="12">
+                        <span class="inv-kit-inline__tag">Pertenece a</span>
+                        {{ art.kit_padre_nombre || 'Equipo vinculado' }}
+                      </td>
+                    }
+                  </tr>
+                }
+              } @empty {
+                <tr>
+                  <td colspan="12" class="inv-table-empty">Sin resultados.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</div>
+
+<app-articulo-detalle-drawer
+  [open]="mostrarDetalleArticulo()"
+  [articulo]="articuloDetalle()"
+  (closed)="cerrarDetalleArticulo()"
+/>
+
+@if (articuloMenu(); as artMenu) {
+  <div
+    class="inv-row-menu"
+    role="menu"
+    [style.top.px]="menuFilaPos().top"
+    [style.left.px]="menuFilaPos().left"
+    (click)="$event.stopPropagation()"
+  >
+    <button type="button" class="inv-row-menu__item" role="menuitem" (click)="abrirDetalleArticulo(artMenu)">
+      <span class="inv-row-menu__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </span>
+      Ver detalle
+    </button>
+    @if (canCrearArticulo()) {
+      <button type="button" class="inv-row-menu__item" role="menuitem" (click)="abrirEditarArticulo(artMenu)">
+        <span class="inv-row-menu__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+        </span>
+        Editar
+      </button>
+    }
+  </div>
+}
+
+<app-articulo-form-modal
+  [open]="mostrarFormularioArticulo()"
+  [contexto]="contextoFormularioArticulo()"
+  [articulo]="articuloEditando()"
+  (closed)="cerrarFormularioArticulo()"
+  (articuloCreado)="onArticuloCreado($event)"
+  (articuloActualizado)="onArticuloActualizado($event)"
+/>
+
+@if (filtroDrawerVisible) {
+  <div
+    class="ui-drawer inv-filtro-drawer"
+    [class.is-open]="filtroDrawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inv-filtro-drawer-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar filtros" (click)="cerrarFiltroDrawer()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Inventario</p>
+            <h2 id="inv-filtro-drawer-title">Filtrar equipos</h2>
+            <p>Marca, agencia (tenant), categoría y bodega</p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrarFiltroDrawer()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <form class="inv-filtro-form" (ngSubmit)="aplicarFiltrosDrawer()">
+            <label class="inv-filtro-form__field">
+              <span class="inv-filtro-form__label">Marca</span>
+              <input
+                class="inv-filtro-form__input"
+                type="search"
+                [ngModel]="draftFiltroMarca()"
+                (ngModelChange)="draftFiltroMarca.set($event)"
+                name="filtroMarca"
+                placeholder="Dell, HP…"
+              />
+            </label>
+
+            <label class="inv-filtro-form__field">
+              <span class="inv-filtro-form__label">Categoría</span>
+              <app-ui-select
+                [ngModel]="draftFiltroCategoriaUuid()"
+                (ngModelChange)="onDraftCategoriaFiltroChange($event)"
+                name="filtroCategoria"
+                [options]="filtroDrawerCategoriaOptions()"
+                ariaLabel="Filtrar por categoría"
+              />
+            </label>
+
+            <label class="inv-filtro-form__field">
+              <span class="inv-filtro-form__label">Subcategoría</span>
+              <app-ui-select
+                [ngModel]="draftFiltroSubcategoriaUuid()"
+                (ngModelChange)="draftFiltroSubcategoriaUuid.set($event)"
+                name="filtroSubcategoria"
+                [options]="filtroDrawerSubcategoriaOptions()"
+                ariaLabel="Filtrar por subcategoría"
+              />
+            </label>
+
+            <label class="inv-filtro-form__field">
+              <span class="inv-filtro-form__label">Bodega</span>
+              <app-ui-select
+                [ngModel]="draftFiltroBodegaUuid()"
+                (ngModelChange)="draftFiltroBodegaUuid.set($event)"
+                name="filtroBodega"
+                [options]="filtroDrawerBodegaOptions()"
+                ariaLabel="Filtrar por bodega"
+              />
+            </label>
+
+            <label class="inv-filtro-form__field">
+              <span class="inv-filtro-form__label">Estado</span>
+              <app-ui-select
+                [ngModel]="draftFiltroEstadoUuid()"
+                (ngModelChange)="draftFiltroEstadoUuid.set($event)"
+                name="filtroEstado"
+                [options]="filtroDrawerEstadoOptions()"
+                ariaLabel="Filtrar por estado"
+              />
+            </label>
+
+            <div class="inv-filtro-form__actions">
+              <button type="button" class="inv-filtro-form__btn inv-filtro-form__btn--ghost" (click)="limpiarFiltrosDrawer()">
+                Limpiar
+              </button>
+              <button type="submit" class="inv-filtro-form__btn inv-filtro-form__btn--primary">
+                Aplicar filtros
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </aside>
+  </div>
+}

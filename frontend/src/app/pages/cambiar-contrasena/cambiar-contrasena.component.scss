@@ -1,0 +1,27 @@
+@use '../login/login.component.scss';
+
+:host {
+  display: block;
+}
+
+.login__brand-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+}
+
+.login__brand-body {
+  flex: 1;
+}
+
+.login__forgot--block {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  text-align: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}

@@ -1,0 +1,145 @@
+<div class="eqr-page">
+  <header class="eqr-top">
+    <p class="eqr-top__brand">BodegaTI</p>
+    <button type="button" class="eqr-link" (click)="volver()">Volver</button>
+  </header>
+
+  @if (cargando()) {
+    <p class="eqr-status">Cargando equipo…</p>
+  } @else if (error()) {
+    <section class="eqr-card eqr-card--error">
+      <h1>Equipo no disponible</h1>
+      <p>{{ error() }}</p>
+      <button type="button" class="eqr-btn eqr-btn--outline" (click)="volver()">Ir al inicio</button>
+    </section>
+  } @else {
+    @if (articulo(); as art) {
+      <article class="eqr-card">
+        <div class="eqr-id">
+          <div class="eqr-id__photo" [class.has-image]="!!art.imagen_url">
+            @if (art.imagen_url) {
+              <img [src]="art.imagen_url" [alt]="art.nombre" />
+            } @else {
+              <span class="eqr-id__photo-empty" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <circle cx="9" cy="11" r="2" />
+                  <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                </svg>
+                Sin imagen
+              </span>
+            }
+          </div>
+
+          <header class="eqr-card__head">
+            <code>{{ art.numero_serie || art.codigo }}</code>
+            <div class="eqr-card__title-row">
+              <h1>{{ art.nombre }}</h1>
+              @let badge = badgeEstado();
+              <app-status-badge
+                [tipo]="badge.tipo"
+                [label]="badge.label"
+                [fondoColor]="badge.fondoColor"
+                [textoColor]="badge.textoColor"
+              />
+            </div>
+          </header>
+        </div>
+
+        <dl class="eqr-card__meta">
+          <div>
+            <dt>Agencia</dt>
+            <dd>{{ art.agencia_nombre || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Categoría</dt>
+            <dd>{{ art.categoria_nombre || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Subcategoría</dt>
+            <dd>{{ art.subcategoria_nombre || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Estado inicial</dt>
+            <dd>
+              @if (badgeInicial(); as badgeIni) {
+                <app-status-badge
+                  [tipo]="badgeIni.tipo"
+                  [label]="badgeIni.label"
+                  [fondoColor]="badgeIni.fondoColor"
+                  [textoColor]="badgeIni.textoColor"
+                />
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>En poder de</dt>
+            <dd>{{ art.asignado_a || '—' }}</dd>
+          </div>
+          @if (art.lider_nombre && art.lider_nombre !== art.asignado_a) {
+            <div>
+              <dt>Prestado al líder</dt>
+              <dd>{{ art.lider_nombre }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Devolución prevista</dt>
+            <dd>
+              @if (art.tipo_asignacion === 'permanente') {
+                Sin plazo
+              } @else if (art.fecha_devolucion_prevista) {
+                {{ art.fecha_devolucion_prevista | date: 'dd/MM/yyyy' }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+
+        @if (incluidosEntries().length) {
+          <details class="eqr-incluidos">
+            <summary>
+              <span>
+                Incluye {{ incluidosEntries().length }}
+                {{ incluidosEntries().length === 1 ? 'accesorio' : 'accesorios' }}
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </summary>
+            <ul class="eqr-incluidos__list">
+              @for (inc of incluidosEntries(); track inc.key) {
+                <li>
+                  <span class="eqr-incluidos__label">{{ inc.label }}</span>
+                  <strong>{{ inc.value }}</strong>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        <footer class="eqr-card__actions">
+          @if (puedeSolicitar()) {
+            <button type="button" class="eqr-btn eqr-btn--primary" (click)="solicitar()">
+              Solicitar este equipo
+            </button>
+            <p class="eqr-hint">Te llevará al paso 1 de la solicitud con este equipo ya seleccionado.</p>
+          } @else if (esStaff()) {
+            <p class="eqr-hint">Vista de consulta. Los colaboradores pueden solicitar desde este QR.</p>
+            <a
+              [routerLink]="['/admin/inventario']"
+              [queryParams]="{ articulo: art.uuid, agencia: art.agencia_uuid }"
+              class="eqr-btn eqr-btn--outline"
+            >
+              Ver en inventario
+            </a>
+          } @else if (art.estado_nombre !== 'Disponibles') {
+            <p class="eqr-hint">Este equipo no está disponible para solicitar en este momento.</p>
+          }
+        </footer>
+      </article>
+    }
+  }
+</div>

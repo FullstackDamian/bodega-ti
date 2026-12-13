@@ -1,0 +1,472 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Accesos rápidos">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'dashboard'"
+          (click)="setVistaPanel('dashboard')"
+          aria-label="Panel"
+          title="Panel"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+          </svg>
+          <span>Panel</span>
+        </button>
+      </div>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (cat of railCategorias(); track cat.categoriaUuid) {
+          <button
+            type="button"
+            class="inv-rail__btn"
+            [class.inv-rail__btn--active]="vistaPanel() === cat.categoriaUuid"
+            (click)="setVistaPanel(cat.categoriaUuid)"
+            [attr.aria-label]="cat.ariaLabel"
+            [title]="cat.label"
+          >
+            @switch (cat.id) {
+              @case ('equipos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path stroke-linecap="round" d="M2 20h20" />
+                </svg>
+              }
+              @case ('perifericos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="7" y="2" width="10" height="18" rx="5" />
+                  <path stroke-linecap="round" d="M12 6v4" />
+                </svg>
+              }
+              @case ('audio') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+                  <path stroke-linecap="round" d="M15.54 8.46a5 5 0 010 7.07M18.07 5.93a9 9 0 010 12.14" />
+                </svg>
+              }
+              @case ('filmacion') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h4l2-2h4l2 2h4v10H4V8z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              }
+              @case ('stands') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="5" y="3" width="14" height="11" rx="1.5" />
+                  <path stroke-linecap="round" d="M8 21h8" />
+                  <path stroke-linecap="round" d="M12 14v7" />
+                  <path stroke-linecap="round" d="M9 14L7 21M15 14l2 7" />
+                </svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10" />
+                </svg>
+              }
+            }
+            <span>{{ cat.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <button type="button" class="inv-rail__btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <header class="inv-toolbar">
+      <div class="inv-toolbar__search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3-3" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Buscar equipo, código o categoría..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+        />
+      </div>
+
+      @if (mostrarFiltroSubcategoria()) {
+        <label class="inv-toolbar__filter">
+          <span>Subcategoría</span>
+          <app-ui-select
+            variant="embed"
+            [options]="filtroSubcategoriaOptions()"
+            [ngModel]="filtroSubcategoriaUuid()"
+            (ngModelChange)="filtroSubcategoriaUuid.set($event)"
+            ariaLabel="Filtrar por subcategoría"
+          />
+        </label>
+      }
+
+      <div class="portal-agency-chip">
+        <span>{{ labelAgenciaChip() }}</span>
+      </div>
+    </header>
+
+    @if (vistaPanel() === 'dashboard') {
+      <div class="inv-mosaic">
+        <div class="inv-mosaic__left">
+          <article class="inv-glass inv-glass--chart" [class.is-loading]="cargando()">
+            <div class="inv-glass__head">
+              <div>
+                <span class="inv-glass__eyebrow">Existencias de tu agencia</span>
+                <button
+                  type="button"
+                  class="inv-glass__amount-btn"
+                  [attr.aria-expanded]="esMetricaDesplegada('total')"
+                  (click)="activarMetrica('total')"
+                >
+                  @let totalParts = totalAmountParts(stats().total);
+                  <strong class="inv-glass__amount">
+                    @if (totalParts.prefix) { {{ totalParts.prefix }} }
+                    <span class="inv-glass__amount-accent">{{ totalParts.accent }}</span>
+                  </strong>
+                </button>
+                <span class="inv-glass__chip-up">{{ stats().disponibles }} disponibles</span>
+              </div>
+            </div>
+
+            <div class="inv-estadisticas" role="tablist" aria-label="Métricas de existencias">
+              <button
+                type="button"
+                role="tab"
+                class="inv-estadistica inv-estadistica--disponibles"
+                [class.is-active]="esMetricaActiva('disponibles')"
+                [class.is-open]="esMetricaDesplegada('disponibles')"
+                [attr.aria-expanded]="esMetricaDesplegada('disponibles')"
+                (click)="activarMetrica('disponibles')"
+              >
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Disponibles</span>
+                <strong class="inv-estadistica__value">{{ stats().disponibles }}</strong>
+                <span class="inv-estadistica__pct">{{ estadisticasEstado()[0].pct }}% del total</span>
+                <span class="portal-stat-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="inv-estadistica inv-estadistica--en_uso"
+                [class.is-active]="esMetricaActiva('en_uso')"
+                [class.is-open]="esMetricaDesplegada('en_uso')"
+                [attr.aria-expanded]="esMetricaDesplegada('en_uso')"
+                (click)="activarMetrica('en_uso')"
+              >
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">En uso</span>
+                <strong class="inv-estadistica__value">{{ stats().enUso }}</strong>
+                <span class="inv-estadistica__pct">{{ estadisticasEstado()[1].pct }}% del total</span>
+                <span class="portal-stat-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="inv-estadistica inv-estadistica--mantencion"
+                [class.is-active]="esMetricaActiva('mantencion')"
+                [class.is-open]="esMetricaDesplegada('mantencion')"
+                [attr.aria-expanded]="esMetricaDesplegada('mantencion')"
+                (click)="activarMetrica('mantencion')"
+              >
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Mantención</span>
+                <strong class="inv-estadistica__value">{{ stats().mantencion }}</strong>
+                <span class="inv-estadistica__pct">{{ estadisticasEstado()[2].pct }}% del total</span>
+                <span class="portal-stat-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            <div
+              class="portal-stat-drop"
+              [class.is-open]="metricaDesplegada() !== null"
+              [attr.aria-hidden]="metricaDesplegada() === null"
+            >
+              <div class="portal-stat-drop__inner">
+                <div class="portal-stat-drop__head">
+                  <strong>{{ tituloMetricaDesplegada() }}</strong>
+                  <span>{{ articulosMetricaDesplegada().length }} equipos</span>
+                </div>
+                <ul class="portal-stat-drop__list">
+                  @for (art of articulosMetricaDesplegada(); track art.uuid) {
+                    <li class="portal-stat-drop__item">
+                      <div class="portal-stat-drop__main">
+                        <code>{{ art.numero_serie || '—' }}</code>
+                        <strong>{{ art.nombre }}</strong>
+                        <span>{{ labelSubcategoriaArticulo(art) }}</span>
+                      </div>
+                      @let badge = badgeArticulo(art);
+                      <app-status-badge
+                        [tipo]="badge.tipo"
+                        [label]="badge.label"
+                        [fondoColor]="badge.fondoColor"
+                        [textoColor]="badge.textoColor"
+                      />
+                    </li>
+                  } @empty {
+                    <li class="portal-stat-drop__empty">No hay equipos en esta métrica.</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <div class="inv-mosaic__bottom">
+            <article class="inv-glass inv-glass--promo">
+              <strong>¿Necesitas un equipo?</strong>
+              <p>Revisa disponibilidad aquí y envía tu solicitud desde el módulo Solicitar.</p>
+              <a routerLink="/portal/solicitud" class="inv-glass__promo-btn">Ir a solicitar</a>
+            </article>
+
+            <article class="inv-glass inv-glass--bars" [class.is-loading]="cargando()">
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Equipos por categoría</span>
+                  <p class="inv-bars-head__summary">
+                    <strong>{{ stats().total }}</strong> equipos en
+                    <strong>{{ porCategoria().length }}</strong> categorías
+                  </p>
+                </div>
+              </div>
+              <div class="inv-bars">
+                @for (cat of porCategoria(); track cat.id) {
+                  <button
+                    type="button"
+                    class="inv-bars__col inv-bars__col--btn"
+                    (click)="abrirCategoria(cat.id)"
+                    [title]="cat.label"
+                    [attr.aria-label]="cat.label + ': ' + cat.count + ' equipos'"
+                  >
+                    <span class="inv-bars__count" [class.inv-bars__count--hi]="cat.highlight">{{ cat.count }}</span>
+                    <div class="inv-bars__bar" [class.inv-bars__bar--hi]="cat.highlight" [style.height.%]="cat.pct"></div>
+                    <span class="inv-bars__month">{{ cat.label }}</span>
+                  </button>
+                } @empty {
+                  <p class="inv-tx__empty">Sin categorías cargadas.</p>
+                }
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="inv-mosaic__right">
+          <section class="inv-glass inv-glass--tx" [class.is-loading]="cargando()">
+            <h2>Resumen rápido</h2>
+            <ul class="inv-tx">
+              <li class="inv-tx__item">
+                <div class="inv-tx__body">
+                  <strong>Agencia</strong>
+                  <span>{{ labelAgenciaChip() }}</span>
+                </div>
+              </li>
+              <li class="inv-tx__item">
+                <div class="inv-tx__body">
+                  <strong>Disponibles ahora</strong>
+                  <span>{{ stats().disponibles }} de {{ stats().total }} equipos</span>
+                </div>
+              </li>
+              <li class="inv-tx__item">
+                <div class="inv-tx__body">
+                  <strong>En préstamo / reservados</strong>
+                  <span>{{ stats().enUso }} equipos</span>
+                </div>
+              </li>
+            </ul>
+            <div class="inv-mosaic__cta-row">
+              <a routerLink="/portal/movimientos" class="inv-mosaic__cta inv-mosaic__cta--outline">Mis movimientos</a>
+              <a routerLink="/portal/solicitud" class="inv-mosaic__cta inv-mosaic__cta--fill">Solicitar</a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    } @else {
+      <section class="inv-glass inv-glass--table">
+        <div class="inv-table-head">
+          <div>
+            <h2>{{ tituloVista() }}</h2>
+            <p>
+              @if (cargando()) {
+                Cargando existencias…
+              } @else if (error()) {
+                {{ error() }}
+              } @else {
+                {{ articulosFiltrados().length }} registros · vista de solo lectura
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="inv-table-tabs">
+          <button type="button" [class.is-active]="filtroEstado() === 'todos'" (click)="setFiltro('todos')">Todos</button>
+          <button type="button" [class.is-active]="filtroEstado() === 'disponibles'" (click)="setFiltro('disponibles')">Disponibles</button>
+          <button type="button" [class.is-active]="filtroEstado() === 'en_uso'" (click)="setFiltro('en_uso')">En uso</button>
+          <button type="button" [class.is-active]="filtroEstado() === 'mantencion'" (click)="setFiltro('mantencion')">Mantención</button>
+        </div>
+
+        <div class="inv-table-scroll inv-table-scroll--pan-x">
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>N° serie</th>
+                <th>Artículo</th>
+                <th class="inv-table__col--secondary">Subcategoría</th>
+                <th class="inv-table__col--estado">Estado</th>
+                <th class="inv-table__col--estado-inicial">Estado inicial</th>
+                <th class="inv-table__actions-col" aria-label="Acciones"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (art of articulosFiltrados(); track art.uuid) {
+                <tr [class.inv-table__row--kit-open]="kitFilaAbierta(art)">
+                  <td><code>{{ art.numero_serie || '—' }}</code></td>
+                  <td>
+                    <strong>{{ art.nombre }}</strong>
+                  </td>
+                  <td class="inv-table__col--secondary">{{ labelSubcategoriaArticulo(art) }}</td>
+                  <td class="inv-table__col--estado">
+                    <div class="inv-kit-estado">
+                      @let badge = badgeArticulo(art);
+                      <app-status-badge
+                        [tipo]="badge.tipo"
+                        [label]="badge.label"
+                        [fondoColor]="badge.fondoColor"
+                        [textoColor]="badge.textoColor"
+                      />
+                      @if (esAccesorioKit(art)) {
+                        <button
+                          type="button"
+                          class="inv-kit-chip"
+                          [class.is-open]="kitFilaAbierta(art)"
+                          (click)="toggleKitFila(art, $event)"
+                          [attr.aria-expanded]="kitFilaAbierta(art)"
+                          [attr.aria-label]="'Pertenece a ' + (padreDelKit(art)?.nombre || 'un equipo')"
+                          title="Pertenece a un equipo"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                          </svg>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                  <td class="inv-table__col--estado-inicial">
+                    @let inicial = badgeInicial(art);
+                    @if (inicial) {
+                      <app-status-badge
+                        [tipo]="inicial.tipo"
+                        [label]="inicial.label"
+                        [fondoColor]="inicial.fondoColor"
+                        [textoColor]="inicial.textoColor"
+                      />
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="inv-table__actions-col">
+                    <div class="inv-table__actions">
+                      <button
+                        type="button"
+                        class="inv-table-menu inv-table-menu--opts"
+                        (click)="abrirDetalleArticulo(art)"
+                        [attr.aria-label]="'Ver detalle de ' + (art.numero_serie || art.nombre)"
+                        title="Ver detalle"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                @if (esAccesorioKit(art) && kitFilaAbierta(art)) {
+                  @let padre = padreDelKit(art);
+                  <tr class="inv-table__kit">
+                    @if (padre) {
+                      <td><code>{{ padre.numero_serie || '—' }}</code></td>
+                      <td>
+                        <span class="inv-kit-inline__tag">Pertenece a</span>
+                        <strong>{{ padre.nombre }}</strong>
+                      </td>
+                      <td class="inv-table__col--secondary">{{ labelSubcategoriaArticulo(padre) }}</td>
+                      <td class="inv-table__col--estado">
+                        @let badgePadre = badgeArticulo(padre);
+                        <app-status-badge
+                          [tipo]="badgePadre.tipo"
+                          [label]="badgePadre.label"
+                          [fondoColor]="badgePadre.fondoColor"
+                          [textoColor]="badgePadre.textoColor"
+                        />
+                      </td>
+                      <td class="inv-table__col--estado-inicial">
+                        @let inicialPadre = badgeInicial(padre);
+                        @if (inicialPadre) {
+                          <app-status-badge
+                            [tipo]="inicialPadre.tipo"
+                            [label]="inicialPadre.label"
+                            [fondoColor]="inicialPadre.fondoColor"
+                            [textoColor]="inicialPadre.textoColor"
+                          />
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="inv-table__actions-col"></td>
+                    } @else {
+                      <td colspan="6">
+                        <span class="inv-kit-inline__tag">Pertenece a</span>
+                        equipo vinculado
+                      </td>
+                    }
+                  </tr>
+                }
+              } @empty {
+                <tr>
+                    <td colspan="6" class="inv-table-empty">
+                    @if (cargando()) {
+                      Cargando…
+                    } @else if (!auth.agenciaUuid()) {
+                      Tu usuario no tiene agencia asignada.
+                    } @else {
+                      No hay equipos con el filtro seleccionado.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</div>
+
+<app-articulo-detalle-drawer
+  [open]="mostrarDetalleArticulo()"
+  [articulo]="articuloDetalle()"
+  (closed)="cerrarDetalleArticulo()"
+/>

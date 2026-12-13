@@ -1,0 +1,330 @@
+<!-- Solo visible en viewport móvil/tablet vía CSS -->
+<div class="mchrome" aria-hidden="false">
+  <header class="mchrome__header">
+    <div class="mchrome__brand">
+      <img
+        class="mchrome__mark"
+        src="images/login/marca.png"
+        alt=""
+        width="34"
+        height="34"
+      />
+      <div class="mchrome__titles">
+        <div class="mchrome__title">{{ shell.viewTitle() }}</div>
+        <div class="mchrome__sub">{{ subtitle() }}</div>
+      </div>
+    </div>
+
+    <div class="mchrome__actions">
+      <div class="mchrome__notif" #notifMenu (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="mchrome__icon-btn"
+          [class.is-hot]="notifTieneNoLeidas()"
+          (click)="toggleNotifs($event)"
+          [attr.aria-expanded]="notifsOpen()"
+          aria-label="Notificaciones"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" d="M18 8A6 6 0 106 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
+          </svg>
+          @if (notifContador(); as n) {
+            @if (n > 0) {
+              <span class="mchrome__badge">{{ n > 9 ? '9+' : n }}</span>
+            }
+          }
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="mchrome__icon-btn mchrome__icon-btn--primary"
+        (click)="openDrawer()"
+        aria-label="Abrir menú"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  @if (notifsOpen()) {
+    <button
+      type="button"
+      class="mchrome__notif-scrim"
+      aria-label="Cerrar notificaciones"
+      (click)="cerrarNotifs()"
+    ></button>
+    <div
+      class="mchrome__notif-panel"
+      role="menu"
+      aria-label="Panel de notificaciones"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mchrome__notif-head">
+        <strong>Notificaciones</strong>
+        @if (notifTieneNoLeidas()) {
+          <button type="button" class="mchrome__notif-link" (click)="marcarTodasLeidas()">
+            Marcar leídas
+          </button>
+        }
+      </div>
+      <ul class="mchrome__notif-list">
+        @if (mode() === 'admin') {
+          @for (n of adminNotifs.notificaciones(); track n.id) {
+            <li [class.is-unread]="!n.leida">
+              <button type="button" class="mchrome__notif-item" (click)="irNotifAdmin(n)">
+                <strong>{{ n.titulo }}</strong>
+                <span>{{ n.mensaje }}</span>
+                <small>{{ n.creadoEn | date: 'short' }}</small>
+              </button>
+            </li>
+          } @empty {
+            <li class="mchrome__notif-empty">
+              @if (adminNotifs.cargandoNotifs()) {
+                Cargando…
+              } @else {
+                Sin solicitudes pendientes.
+              }
+            </li>
+          }
+        } @else {
+          @for (n of portalNotifs.notificaciones(); track n.id) {
+            <li [class.is-unread]="!n.leida">
+              <button type="button" class="mchrome__notif-item" (click)="irNotifPortal(n)">
+                <strong>{{ n.titulo }}</strong>
+                <span>{{ n.mensaje }}</span>
+                <small>{{ n.creadoEn | date: 'short' }}</small>
+              </button>
+            </li>
+          } @empty {
+            <li class="mchrome__notif-empty">
+                @if (portalNotifs.cargandoNotifs()) {
+                  Cargando…
+                } @else if (portalNotifs.desactualizada()) {
+                  No se pudo actualizar. Se reintenta solo.
+                } @else {
+                  Sin notificaciones por ahora.
+                }
+              </li>
+          }
+        }
+      </ul>
+    </div>
+  }
+
+  @if (shell.fab(); as fab) {
+    @if (!shell.drawerOpen()) {
+      <button
+        type="button"
+        class="mchrome__fab"
+        [attr.aria-label]="fab.ariaLabel"
+        (click)="fab.run()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" aria-hidden="true">
+          <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    }
+  }
+
+  <nav class="mchrome__bottom" aria-label="Navegación de sección">
+    <div class="mchrome__bottom-scroll" #bottomScroll>
+      @for (item of shell.items(); track item.id) {
+        <button
+          type="button"
+          class="mchrome__tab"
+          [class.is-active]="item.active"
+          (click)="item.run()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath(item.icon)" />
+          </svg>
+          <span>{{ item.label }}</span>
+          @if (item.badge; as b) {
+            @if (b > 0) {
+              <em class="mchrome__tab-badge">{{ b > 9 ? '9+' : b }}</em>
+            }
+          }
+        </button>
+      }
+      <span class="mchrome__sep" aria-hidden="true"></span>
+      @if (mode() === 'admin') {
+        <button type="button" class="mchrome__tab" (click)="goConfig()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath('config')" />
+          </svg>
+          <span>Config</span>
+        </button>
+      }
+      <button type="button" class="mchrome__tab mchrome__tab--danger" (click)="logout()" aria-label="Cerrar sesión">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        <span>Salir</span>
+      </button>
+    </div>
+  </nav>
+
+  <div
+    class="mchrome__overlay"
+    [class.is-open]="shell.drawerOpen()"
+    (click)="closeDrawer()"
+    aria-hidden="true"
+  ></div>
+
+  <aside
+    class="mchrome__drawer"
+    [class.is-open]="shell.drawerOpen()"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menú"
+  >
+    <div class="mchrome__drawer-head">
+      <span class="mchrome__avatar" aria-hidden="true">{{ auth.iniciales() }}</span>
+      <div class="mchrome__drawer-user">
+        <strong>{{ auth.displayNombre() }}</strong>
+        <span>{{ auth.email() }}</span>
+      </div>
+      <button type="button" class="mchrome__icon-btn" (click)="closeDrawer()" aria-label="Cerrar menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="mchrome__drawer-scroll">
+      @if (mode() === 'admin') {
+        <div class="mchrome__drawer-block">
+          <div class="mchrome__drawer-label">Agencia</div>
+          @if (agenciaScope.mostrarSelector()) {
+            <button
+              type="button"
+              class="mchrome__agency-btn"
+              (click)="shell.toggleAgencyPicker()"
+              [attr.aria-expanded]="shell.agencyPickerOpen()"
+            >
+              <span class="mchrome__agency-code">{{ agencyInitials() }}</span>
+              <span class="mchrome__agency-name">{{ agencyDisplayName() }}</span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+                [style.transform]="shell.agencyPickerOpen() ? 'rotate(180deg)' : null"
+              >
+                <path stroke-linecap="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            @if (shell.agencyPickerOpen()) {
+              <div class="mchrome__agency-list">
+                @for (a of agenciaScope.agencias(); track a.uuid) {
+                  <button
+                    type="button"
+                    class="mchrome__agency-opt"
+                    [class.is-active]="a.uuid === agenciaScope.selectedAgenciaUuid()"
+                    (click)="onAgencia(a.uuid)"
+                  >
+                    <span>{{ a.codigo }}</span>
+                    @if (agenciaMostrarSubtitulo(a.codigo, a.nombre)) {
+                      <small>{{ a.nombre }}</small>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          } @else {
+            <div class="mchrome__agency-btn mchrome__agency-btn--static">
+              <span class="mchrome__agency-code">{{ agencyInitials() }}</span>
+              <span class="mchrome__agency-name">{{ auth.agenciaLabel() || agencyDisplayName() }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="mchrome__drawer-sections">
+        <div class="mchrome__drawer-label">Secciones</div>
+        @for (sec of drawerSections(); track sec.key) {
+          <div
+            class="mchrome__sec"
+            [class.is-active-sec]="sec.key === activeSectionKey()"
+          >
+            <button type="button" class="mchrome__sec-head" (click)="toggleSection(sec.label)">
+              <span class="mchrome__sec-dot" aria-hidden="true"></span>
+              <span class="mchrome__sec-label">{{ sec.label }}</span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+                [style.transform]="sectionOpen(sec.label) ? 'rotate(90deg)' : null"
+              >
+                <path stroke-linecap="round" d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+            @if (sectionOpen(sec.label)) {
+              <div class="mchrome__sec-items">
+                @for (it of drawerItemsFor(sec); track it.id) {
+                  <button
+                    type="button"
+                    class="mchrome__sec-item"
+                    [class.is-active]="isDrawerItemActive(sec, it.id)"
+                    (click)="onDrawerItem(sec, it.id)"
+                  >
+                    {{ it.label }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="mchrome__drawer-foot">
+      <button type="button" class="mchrome__foot-row" (click)="toggleTheme()">
+        <span class="mchrome__foot-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z" />
+          </svg>
+        </span>
+        <span>{{ theme.theme() === 'dark' ? 'Modo claro' : 'Modo oscuro' }}</span>
+        <span
+          class="mchrome__switch"
+          [class.is-on]="theme.theme() === 'dark'"
+          aria-hidden="true"
+        >
+          <span class="mchrome__switch-knob"></span>
+        </span>
+      </button>
+
+      @if (mode() === 'admin') {
+        <a
+          routerLink="/admin/configuracion"
+          [queryParams]="{ grupo: 'dashboard' }"
+          class="mchrome__foot-row"
+          (click)="closeDrawer()"
+        >
+          <span class="mchrome__foot-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="iconPath('config')" />
+            </svg>
+          </span>
+          <span>Configuraciones</span>
+        </a>
+      }
+
+      <button type="button" class="mchrome__foot-row mchrome__foot-row--danger" (click)="logout()">
+        <span class="mchrome__foot-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </span>
+        <span>Salir</span>
+      </button>
+    </div>
+  </aside>
+</div>

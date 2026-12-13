@@ -1,0 +1,101 @@
+@if (open && linea) {
+  <div class="pro-modal" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+    <button type="button" class="pro-modal__backdrop" (click)="cerrar()" aria-label="Cerrar"></button>
+    <div class="pro-modal__panel inv-glass">
+      <header class="pro-modal__head">
+        <div class="pro-modal__titles">
+          <h2 id="pro-modal-title">Solicitar prórroga</h2>
+          <p>{{ equipoLabel }}</p>
+        </div>
+        <button type="button" class="pro-modal__close" (click)="cerrar()" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+
+      <dl class="pro-modal__resumen">
+        <div>
+          <dt>Referencia</dt>
+          <dd><code>{{ linea!.referencia }}</code></dd>
+        </div>
+        @if (linea!.fecha_entrega) {
+          <div>
+            <dt>Entregado</dt>
+            <dd>{{ linea!.fecha_entrega | date: 'mediumDate' }}</dd>
+          </div>
+        }
+        @if (fechaBase()) {
+          <div>
+            <dt>Prevista base</dt>
+            <dd>{{ fechaBase() | date: 'mediumDate' }}</dd>
+          </div>
+        }
+        @if (linea!.fecha_devolucion_prevista) {
+          <div>
+            <dt>Prevista actual</dt>
+            <dd>{{ linea!.fecha_devolucion_prevista | date: 'mediumDate' }}</dd>
+          </div>
+        }
+        @if ((linea!.dias_prestamo ?? 0) > 0 || (linea!.dias_prorroga ?? 0) > 0) {
+          <div>
+            <dt>Días</dt>
+            <dd>
+              {{ linea!.dias_prestamo ?? 0 }} préstamo
+              @if ((linea!.dias_prorroga ?? 0) > 0) {
+                · {{ linea!.dias_prorroga }} prórroga
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <p class="pro-modal__hint">
+        Indica la nueva fecha deseada. Bodega debe aprobarla una sola vez.
+        La prevista original guardada no se modifica; al confirmar se suman los días de prórroga.
+      </p>
+
+      <form class="pro-modal__form" (ngSubmit)="enviar()">
+        <label>
+          <span>Nueva fecha de devolución <em>*</em></span>
+          <input
+            type="date"
+            name="fechaExtension"
+            [ngModel]="fechaExtension()"
+            (ngModelChange)="fechaExtension.set($event); error.set(null)"
+            [min]="fechaMinima()"
+            required
+          />
+        </label>
+
+        <label>
+          <span>Motivo de la extensión</span>
+          <textarea
+            [ngModel]="motivo()"
+            (ngModelChange)="motivo.set($event)"
+            name="motivo"
+            rows="3"
+            placeholder="Ej. el proyecto se extendió una semana más"
+          ></textarea>
+        </label>
+
+        @if (error()) {
+          <p class="pro-modal__error" role="alert">{{ error() }}</p>
+        }
+
+        <footer class="pro-modal__actions">
+          <button type="button" class="pro-modal__btn pro-modal__btn--ghost" (click)="cerrar()" [disabled]="guardando">
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="pro-modal__btn pro-modal__btn--primary"
+            [disabled]="!formularioValido() || guardando"
+          >
+            {{ guardando ? 'Guardando…' : 'Confirmar prórroga' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

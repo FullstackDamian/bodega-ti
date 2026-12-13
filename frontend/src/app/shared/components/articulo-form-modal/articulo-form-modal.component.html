@@ -1,0 +1,336 @@
+@if (drawerVisible) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="art-form-modal-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Inventario</p>
+            <h2 id="art-form-modal-title">{{ tituloModal }}</h2>
+            @if (agenciaNombre) {
+              <p>Agencia · {{ agenciaNombre }}</p>
+            }
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          @if (!contexto) {
+            <p class="art-form__error" role="alert">No hay contexto de agencia disponible.</p>
+          } @else {
+            <form class="art-form" (ngSubmit)="enviar()" (click)="cerrarHint()">
+              @if (cargandoCatalogos) {
+                <p class="art-form__hint art-form__field--full">Cargando opciones…</p>
+              }
+
+              @if (modoCategoriaFija) {
+                <p class="art-form__context art-form__field--full">
+                  Categoría: <strong>{{ categoriaNombreFija }}</strong>
+                </p>
+              } @else {
+                <label class="art-form__field art-form__field--full">
+                  <span class="art-form__label">Categoría</span>
+                  <app-ui-select
+                    [(ngModel)]="form.categoria_uuid"
+                    name="artCategoria"
+                    (ngModelChange)="onCategoriaChange()"
+                    [options]="categoriaOptions"
+                    [disabled]="!puedeElegirCategoria || guardando || cargandoCatalogos"
+                    placeholder="Seleccionar…"
+                    ariaLabel="Categoría"
+                  />
+                </label>
+              }
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Subcategoría</span>
+                <app-ui-select
+                  [(ngModel)]="form.subcategoria_uuid"
+                  name="artSubcategoria"
+                  (ngModelChange)="onSubcategoriaChange()"
+                  [options]="subcategoriaOptions"
+                  [disabled]="!puedeElegirSubcategoria || guardando || cargandoCatalogos"
+                  placeholder="Seleccionar…"
+                  ariaLabel="Subcategoría"
+                />
+              </label>
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Bodega</span>
+                <app-ui-select
+                  [(ngModel)]="form.bodega_uuid"
+                  name="artBodega"
+                  [options]="bodegaOptions"
+                  [disabled]="!puedeElegirBodega || guardando || cargandoCatalogos"
+                  placeholder="Seleccionar…"
+                  ariaLabel="Bodega"
+                />
+              </label>
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Estado de inventario</span>
+                <app-ui-select
+                  [(ngModel)]="form.uuid_estado"
+                  name="artEstado"
+                  [options]="estadoOptions"
+                  [disabled]="!puedeElegirEstado || guardando || cargandoCatalogos"
+                  placeholder="Seleccionar…"
+                  ariaLabel="Estado de inventario"
+                />
+              </label>
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Estado inicial</span>
+                <app-ui-select
+                  [(ngModel)]="form.uuid_estado_inicial_articulo"
+                  name="artEstadoInicial"
+                  [options]="estadoInicialOptions"
+                  [disabled]="!puedeElegirEstadoInicial || guardando || cargandoCatalogos"
+                  placeholder="Seleccionar…"
+                  ariaLabel="Estado inicial del artículo"
+                />
+              </label>
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Nombre</span>
+                <input class="art-form__input" [(ngModel)]="form.nombre" name="artNombre" required />
+              </label>
+
+              <label class="art-form__field art-form__field--full">
+                <span class="art-form__label">Número de serie</span>
+                <input
+                  class="art-form__input"
+                  [(ngModel)]="form.numero_serie"
+                  name="artSerie"
+                  required
+                  [readonly]="modoEdicion"
+                  placeholder="Serie física del artículo"
+                />
+                @if (!modoEdicion) {
+                  <small class="art-form__hint">Obligatorio. El código interno se genera solo.</small>
+                }
+              </label>
+
+              <div class="art-form__field art-form__field--full art-form__foto">
+                <span class="art-form__label">Foto del equipo <em class="art-form__optional">(opcional)</em></span>
+                <p class="art-form__hint">Se muestra en las fichas QR. JPEG, PNG, WebP o GIF · máx. 2,5 MB.</p>
+                <div class="art-form__foto-row">
+                  <div class="art-form__foto-preview" [class.has-image]="!!imagenPreview">
+                    @if (imagenPreview) {
+                      <img [src]="imagenPreview" alt="Vista previa del equipo" />
+                    } @else {
+                      <span class="art-form__foto-empty" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <circle cx="9" cy="11" r="2" />
+                          <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                        </svg>
+                        Sin imagen
+                      </span>
+                    }
+                  </div>
+                  <div class="art-form__foto-actions">
+                    <label class="art-form__foto-add">
+                      <input type="file" accept="image/*" (change)="onImagenChange($event)" [disabled]="guardando" />
+                      {{ imagenPreview ? 'Cambiar foto' : 'Agregar foto' }}
+                    </label>
+                    @if (imagenPreview) {
+                      <button type="button" class="art-form__foto-remove" (click)="quitarImagen()" [disabled]="guardando">
+                        Quitar
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (mostrarFicha) {
+                <div class="art-form__section art-form__field--full">
+                  <h3 class="art-form__section-title">{{ tituloFicha }}</h3>
+                  <button
+                    type="button"
+                    class="art-form__info"
+                    [class.is-open]="hintAbierta === 'seccion-ficha'"
+                    (click)="toggleHint('seccion-ficha', $event)"
+                    [attr.aria-expanded]="hintAbierta === 'seccion-ficha'"
+                    aria-label="Ayuda de la ficha"
+                  >
+                    i
+                    <span class="art-form__tooltip" role="tooltip">{{ hintSeccionFicha }}</span>
+                  </button>
+                </div>
+
+                <label class="art-form__field">
+                  <span class="art-form__label">Marca</span>
+                  <input
+                    class="art-form__input"
+                    [(ngModel)]="form.marca"
+                    name="artMarca"
+                    [placeholder]="placeholderMarca"
+                  />
+                </label>
+
+                @if (mostrarModelo) {
+                  <label class="art-form__field">
+                    <span class="art-form__label">{{ labelModelo }}</span>
+                    <input
+                      class="art-form__input"
+                      [(ngModel)]="form.modelo"
+                      name="artModelo"
+                      [placeholder]="placeholderModelo"
+                    />
+                  </label>
+                }
+
+                @if (mostrarAnio) {
+                  <label class="art-form__field">
+                    <span class="art-form__label">Año</span>
+                    <input
+                      class="art-form__input"
+                      type="number"
+                      min="1990"
+                      max="2100"
+                      [(ngModel)]="form.anio"
+                      name="artAnio"
+                      placeholder="2024"
+                    />
+                  </label>
+                }
+
+                <label class="art-form__field">
+                  <span class="art-form__label">Color</span>
+                  <input
+                    class="art-form__input"
+                    [(ngModel)]="form.color"
+                    name="artColor"
+                    [placeholder]="esFichaAccesorio || esPerfilBodega ? 'Negro, blanco…' : ''"
+                  />
+                </label>
+
+                @if (mostrarComponentes) {
+                  <div class="art-form__section art-form__field--full">
+                    <h3 class="art-form__section-title">Componentes</h3>
+                  </div>
+
+                  <label class="art-form__field">
+                    <span class="art-form__label">Procesador</span>
+                    <input class="art-form__input" [(ngModel)]="form.procesador" name="artProcesador" placeholder="Intel core i7" />
+                  </label>
+
+                  <label class="art-form__field">
+                    <span class="art-form__label">RAM</span>
+                    <input class="art-form__input" [(ngModel)]="form.ram" name="artRam" placeholder="16gb" />
+                  </label>
+
+                  <label class="art-form__field">
+                    <span class="art-form__label">Almacenamiento</span>
+                    <input class="art-form__input" [(ngModel)]="form.almacenamiento" name="artAlmacenamiento" placeholder="512gb ssd" />
+                  </label>
+
+                  <label class="art-form__field">
+                    <span class="art-form__label">Gráfica</span>
+                    <input class="art-form__input" [(ngModel)]="form.grafica" name="artGrafica" placeholder="Integrada / dedicada" />
+                  </label>
+                }
+
+                @if (incluidoSlots.length) {
+                  <div class="art-form__section art-form__field--full">
+                    <h3 class="art-form__section-title">Incluidos</h3>
+                  </div>
+                  @if (cargandoIncluidos) {
+                    <small class="art-form__hint art-form__field--full">Cargando artículos del tenant…</small>
+                  }
+                  @for (slot of incluidoSlots; track slot.key) {
+                    <label class="art-form__field art-form__field--full">
+                      <span class="art-form__label">{{ slot.label }}</span>
+                      <app-ui-select
+                        [(ngModel)]="form.incluidos[slot.key]"
+                        [name]="'artIncluye' + slot.key"
+                        [options]="opcionesIncluido(slot.key)"
+                        [disabled]="guardando || cargandoIncluidos"
+                        [ariaLabel]="slot.label"
+                      />
+                    </label>
+                  }
+                }
+              }
+
+              <div class="art-form__section art-form__field--full">
+                <h3 class="art-form__section-title">Condiciones</h3>
+                <button
+                  type="button"
+                  class="art-form__info"
+                  [class.is-open]="hintAbierta === 'seccion-condiciones'"
+                  (click)="toggleHint('seccion-condiciones', $event)"
+                  [attr.aria-expanded]="hintAbierta === 'seccion-condiciones'"
+                  aria-label="Ayuda de condiciones"
+                >
+                  i
+                  <span class="art-form__tooltip" role="tooltip">{{ hintCondicionesActiva }}</span>
+                </button>
+              </div>
+              @for (c of condicionCamposVisibles; track c.key) {
+                <div class="art-form__field art-form__field--full">
+                  <span class="art-form__label art-form__label--with-hint">
+                    {{ c.label }}
+                    <button
+                      type="button"
+                      class="art-form__info"
+                      [class.is-open]="hintAbierta === c.key"
+                      (click)="toggleHint(c.key, $event)"
+                      [attr.aria-expanded]="hintAbierta === c.key"
+                      [attr.aria-describedby]="'art-hint-' + c.key"
+                      [attr.aria-label]="'Ayuda: ' + c.label"
+                    >
+                      i
+                      <span
+                        class="art-form__tooltip"
+                        [id]="'art-hint-' + c.key"
+                        role="tooltip"
+                      >
+                        {{ c.hint }}
+                      </span>
+                    </button>
+                  </span>
+                  <input
+                    class="art-form__input"
+                    [(ngModel)]="form.condiciones[c.key]"
+                    [name]="'artCond' + c.key"
+                    [placeholder]="c.placeholder"
+                  />
+                </div>
+              }
+
+              @if (error) {
+                <p class="art-form__error art-form__field--full" role="alert">{{ error }}</p>
+              }
+
+              <div class="art-form__actions art-form__field--full">
+                <button type="button" class="art-form__btn art-form__btn--ghost" (click)="cerrar()" [disabled]="guardando">
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  class="art-form__btn art-form__btn--primary"
+                  [disabled]="guardando || cargandoCatalogos || !formularioCompleto"
+                >
+                  {{ guardando ? 'Guardando…' : (modoEdicion ? 'Guardar cambios' : 'Crear artículo') }}
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </article>
+    </aside>
+  </div>
+}

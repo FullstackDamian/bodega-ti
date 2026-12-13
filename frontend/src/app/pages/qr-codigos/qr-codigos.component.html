@@ -1,0 +1,488 @@
+<div class="qr-page" [class.qr-page--embedded]="embedded">
+  @if (!embedded) {
+    <header class="qr-hero">
+      <div class="qr-hero__copy">
+        <p class="qr-hero__eyebrow">Etiquetado físico</p>
+        <h1>Códigos QR</h1>
+        <p class="qr-hero__desc">
+          Genera etiquetas PNG de equipos reales del inventario. Al escanearlas se abre la ficha
+          del artículo para solicitar o consultar.
+        </p>
+      </div>
+      <div class="qr-hero__badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
+          <rect x="7" y="7" width="4" height="4" rx="0.5" />
+          <rect x="13" y="7" width="4" height="4" rx="0.5" />
+          <rect x="7" y="13" width="4" height="4" rx="0.5" />
+          <path stroke-linecap="round" d="M13 13h1.5M17 13v1.5M13 17h4v-2.5" />
+        </svg>
+      </div>
+    </header>
+  }
+
+  <div class="qr-mode" role="tablist" aria-label="Modo de códigos QR">
+    <button
+      type="button"
+      class="qr-mode__btn"
+      role="tab"
+      [class.is-active]="modo() === 'generar'"
+      [attr.aria-selected]="modo() === 'generar'"
+      (click)="setModo('generar')"
+    >
+      Generar etiqueta
+    </button>
+    <button
+      type="button"
+      class="qr-mode__btn"
+      role="tab"
+      [class.is-active]="modo() === 'leer'"
+      [attr.aria-selected]="modo() === 'leer'"
+      (click)="setModo('leer')"
+    >
+      Leer / verificar
+    </button>
+  </div>
+
+  @if (modo() === 'generar') {
+    <div class="qr-layout">
+      <section class="qr-card qr-card--main">
+        <header class="qr-card__head">
+          <h2>Equipos del inventario</h2>
+          <p>Filtra por categoría / subcategoría o busca por código y selecciona una fila.</p>
+        </header>
+
+        <div class="qr-block qr-block--origen">
+          <div class="qr-block__title"><span>1</span> Origen público</div>
+          <label class="qr-field">
+            <span>URL base (HTTPS + IP de red)</span>
+            <input
+              class="input"
+              type="url"
+              placeholder="https://192.168.1.20:4200"
+              [ngModel]="origenPublico()"
+              (ngModelChange)="onOrigenPublicoChange($event)"
+            />
+          </label>
+          <p class="qr-hint">El teléfono debe poder abrir esta URL. No uses <code>localhost</code>.</p>
+          @if (avisoOrigen()) {
+            <p class="qr-alert qr-alert--warn" role="status">{{ avisoOrigen() }}</p>
+          }
+          <div class="qr-actions">
+            <button type="button" class="btn btn--ghost btn--sm" (click)="guardarOrigenPublico()">Guardar origen</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="usarOrigenActual()">Usar origen de esta pestaña</button>
+          </div>
+        </div>
+
+        <div class="qr-block">
+          <div class="qr-block__title"><span>2</span> Buscar y filtrar</div>
+
+          <div class="qr-filters qr-filters--cascade">
+            <label class="qr-field">
+              <span>Agencia</span>
+              <app-ui-select
+                [options]="agenciaOptions()"
+                [ngModel]="filtroAgencia()"
+                (ngModelChange)="onFiltroAgencia($event)"
+                [disabled]="agenciaBloqueada()"
+                ariaLabel="Filtrar por agencia"
+              />
+            </label>
+
+            <label class="qr-field">
+              <span>Categoría</span>
+              <app-ui-select
+                [options]="categoriaOptions()"
+                [ngModel]="filtroCategoria()"
+                (ngModelChange)="onFiltroCategoria($event)"
+                [disabled]="!filtroAgencia()"
+                ariaLabel="Filtrar por categoría"
+              />
+            </label>
+
+            <label class="qr-field">
+              <span>Subcategoría</span>
+              <app-ui-select
+                [options]="subcategoriaOptions()"
+                [ngModel]="filtroSubcategoria()"
+                (ngModelChange)="onFiltroSubcategoria($event)"
+                [disabled]="!filtroAgencia() || !filtroCategoria()"
+                ariaLabel="Filtrar por subcategoría"
+              />
+            </label>
+          </div>
+
+          <label class="qr-field qr-field--search">
+            <span>Buscar código / equipo</span>
+            <div class="qr-suggest" [class.is-open]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0">
+              <input
+                class="input"
+                type="search"
+                placeholder="Ej. LAP-001, monitor, serie…"
+                [ngModel]="busqueda()"
+                (ngModelChange)="onBusquedaChange($event)"
+                (focus)="onBusquedaFocus()"
+                (blur)="onBusquedaBlur()"
+                [disabled]="!filtroAgencia()"
+                autocomplete="off"
+              />
+              @if (sugerenciasAbiertas() && sugerenciasBusqueda().length > 0) {
+                <ul class="qr-suggest__list" role="listbox">
+                  @for (s of sugerenciasBusqueda(); track s.uuid) {
+                    <li>
+                      <button type="button" class="qr-suggest__item" (mousedown)="seleccionarSugerencia(s)">
+                        <code>{{ s.codigo }}</code>
+                        <span class="qr-suggest__name">{{ s.nombre }}</span>
+                        <small>{{ s.subtitulo }}</small>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </label>
+        </div>
+
+        @if (!filtroAgencia()) {
+          <p class="qr-hint">Selecciona una agencia para ver categorías, subcategorías y equipos.</p>
+        } @else if (cargandoArticulos()) {
+          <p class="qr-hint">Cargando equipos…</p>
+        } @else if (errorCatalogo()) {
+          <p class="qr-alert qr-alert--error" role="alert">{{ errorCatalogo() }}</p>
+          <button type="button" class="btn btn--ghost" (click)="cargarCatalogo()">Reintentar</button>
+        } @else {
+          <div class="qr-table-wrap qr-table-wrap--desktop">
+            <table class="qr-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Equipo</th>
+                  <th>Categoría</th>
+                  <th>Subcategoría</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of filasTabla(); track fila.articulo.uuid) {
+                  <tr
+                    [class.is-selected]="equipoSeleccionadoId() === fila.articulo.uuid"
+                    (click)="seleccionarEquipo(fila.articulo.uuid)"
+                  >
+                    <td><code>{{ fila.articulo.codigo }}</code></td>
+                    <td>
+                      <strong>{{ fila.articulo.nombre }}</strong>
+                      @if (fila.articulo.numero_serie) {
+                        <small class="qr-table__serie">Serie {{ fila.articulo.numero_serie }}</small>
+                      }
+                    </td>
+                    <td>{{ fila.categoria }}</td>
+                    <td>{{ fila.subcategoria }}</td>
+                    <td>
+                      @let badgeFila = badgeArticulo(fila.articulo);
+                      <app-status-badge
+                        [tipo]="badgeFila.tipo"
+                        [label]="badgeFila.label"
+                        [fondoColor]="badgeFila.fondoColor"
+                        [textoColor]="badgeFila.textoColor"
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn--sm"
+                        [class.btn--primary]="equipoSeleccionadoId() === fila.articulo.uuid"
+                        [class.btn--ghost]="equipoSeleccionadoId() !== fila.articulo.uuid"
+                        (click)="seleccionarEquipo(fila.articulo.uuid); $event.stopPropagation()"
+                      >
+                        {{ equipoSeleccionadoId() === fila.articulo.uuid ? 'Seleccionado' : 'Usar' }}
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="qr-table__empty">No hay equipos con ese criterio.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="qr-mobile-list" aria-label="Equipos">
+            @for (fila of filasMovilPaginadas(); track fila.articulo.uuid) {
+              <li>
+                <button
+                  type="button"
+                  class="qr-mobile-item"
+                  [class.is-selected]="equipoSeleccionadoId() === fila.articulo.uuid"
+                  (click)="seleccionarEquipo(fila.articulo.uuid)"
+                >
+                  <div class="qr-mobile-item__photo" [class.has-image]="!!fila.articulo.imagen_url">
+                    @if (fila.articulo.imagen_url) {
+                      <img [src]="fila.articulo.imagen_url" [alt]="fila.articulo.nombre" />
+                    } @else {
+                      <span class="qr-mobile-item__photo-empty" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                        </svg>
+                      </span>
+                    }
+                  </div>
+                  <div class="qr-mobile-item__body">
+                    <div class="qr-mobile-item__top">
+                      <code>{{ fila.articulo.codigo }}</code>
+                      @let badgeMob = badgeArticulo(fila.articulo);
+                      <app-status-badge
+                        [tipo]="badgeMob.tipo"
+                        [label]="badgeMob.label"
+                        [fondoColor]="badgeMob.fondoColor"
+                        [textoColor]="badgeMob.textoColor"
+                      />
+                    </div>
+                    <strong>{{ fila.articulo.nombre }}</strong>
+                    <small>{{ fila.categoria }} · {{ fila.subcategoria }}</small>
+                    <span class="qr-mobile-item__cta">
+                      {{ equipoSeleccionadoId() === fila.articulo.uuid ? 'Seleccionado' : 'Usar para QR' }}
+                    </span>
+                  </div>
+                </button>
+              </li>
+            } @empty {
+              <li class="qr-mobile-list__empty">No hay equipos con ese criterio.</li>
+            }
+          </ul>
+
+          @if (filasTabla().length > pageSizeMovil) {
+            <nav class="qr-pager" aria-label="Paginación de equipos">
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                [disabled]="paginaMovil() <= 1"
+                (click)="paginaAnteriorMovil()"
+              >
+                Anterior
+              </button>
+              <span class="qr-pager__info">
+                {{ labelPaginadorMovil() }}
+                <small>Pág. {{ paginaMovil() }} / {{ totalPaginasMovil() }}</small>
+              </span>
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                [disabled]="paginaMovil() >= totalPaginasMovil()"
+                (click)="paginaSiguienteMovil()"
+              >
+                Siguiente
+              </button>
+            </nav>
+          }
+        }
+
+        @if (errorGeneracion()) {
+          <p class="qr-alert qr-alert--error" role="alert">{{ errorGeneracion() }}</p>
+        }
+      </section>
+
+      <aside class="qr-card qr-card--preview">
+        <header class="qr-card__head">
+          <h2>Vista previa</h2>
+          <p>Descarga el PNG para pegarlo en el equipo físico.</p>
+        </header>
+
+        @if (equipoSeleccionado(); as eq) {
+          <article class="qr-id-card">
+            <div class="qr-id-card__photo" [class.has-image]="!!eq.imagen_url">
+              @if (eq.imagen_url) {
+                <img [src]="eq.imagen_url" [alt]="eq.nombre" />
+              } @else {
+                <span class="qr-id-card__photo-empty" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <circle cx="9" cy="11" r="2" />
+                    <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                  </svg>
+                  Sin imagen
+                </span>
+              }
+            </div>
+            <div class="qr-id-card__body">
+              <header class="qr-id-card__head">
+                <div class="qr-id-card__titles">
+                  <code>{{ eq.numero_serie || eq.codigo }}</code>
+                  <div class="qr-id-card__title-row">
+                    <strong>{{ eq.nombre }}</strong>
+                    @let badgeEq = badgeArticulo(eq);
+                    <app-status-badge
+                      [tipo]="badgeEq.tipo"
+                      [label]="badgeEq.label"
+                      [fondoColor]="badgeEq.fondoColor"
+                      [textoColor]="badgeEq.textoColor"
+                    />
+                  </div>
+                </div>
+              </header>
+              <dl class="qr-id-card__meta">
+                <div>
+                  <dt>Agencia</dt>
+                  <dd>{{ eq.agencia_nombre || labelAgenciaSeleccionada() }}</dd>
+                </div>
+                <div>
+                  <dt>Categoría</dt>
+                  <dd>{{ eq.categoria_nombre || metaEquipoSeleccionado().categoria }}</dd>
+                </div>
+                <div>
+                  <dt>Subcategoría</dt>
+                  <dd>{{ eq.subcategoria_nombre || metaEquipoSeleccionado().subcategoria }}</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+        }
+
+        <button
+          type="button"
+          class="btn btn--primary qr-cta"
+          [disabled]="!puedeGenerar()"
+          (click)="generarQr()"
+        >
+          Generar código QR
+        </button>
+
+        @if (qrDataUrl(); as img) {
+          <div class="qr-sticker">
+            <div class="qr-sticker__frame">
+              <img [src]="img" alt="Código QR generado" width="220" height="220" />
+            </div>
+          </div>
+          <div class="qr-link-box">
+            <span>Enlace embebido</span>
+            <code>{{ qrContenido() }}</code>
+          </div>
+          <div class="qr-actions qr-actions--center">
+            <button type="button" class="btn btn--ghost" (click)="copiarContenido()">
+              {{ enlaceCopiado() ? 'Copiado' : 'Copiar enlace' }}
+            </button>
+            <button type="button" class="btn btn--primary" (click)="descargarQr()">Descargar PNG</button>
+          </div>
+        } @else {
+          <div class="qr-empty qr-empty--compact">
+            <p>Selecciona un equipo en la tabla y genera el código.</p>
+          </div>
+        }
+      </aside>
+    </div>
+  } @else {
+    <div class="qr-layout">
+      <section class="qr-card">
+        <header class="qr-card__head">
+          <h2>Escanear</h2>
+          <p>Usa la cámara o una foto para verificar una etiqueta.</p>
+        </header>
+
+        <div class="qr-block">
+          <div class="qr-block__title"><span>C</span> Cámara</div>
+          <div #scannerHost class="qr-camera" [class.is-live]="escaneando()"></div>
+          <div class="qr-actions">
+            @if (!escaneando()) {
+              <button type="button" class="btn btn--primary" (click)="iniciarEscaneo()">Iniciar cámara</button>
+            } @else {
+              <button type="button" class="btn btn--ghost" (click)="detenerEscaneo()">Detener cámara</button>
+            }
+          </div>
+        </div>
+
+        <div class="qr-block">
+          <div class="qr-block__title"><span>A</span> Desde imagen</div>
+          <p class="qr-hint">Sube una foto o captura que contenga el código QR.</p>
+          <label class="btn btn--ghost file-label">
+            Elegir imagen
+            <input type="file" accept="image/*" class="file-input" (change)="escanearArchivo($event)" />
+          </label>
+        </div>
+
+        @if (errorEscaneo()) {
+          <p class="qr-alert qr-alert--error" role="alert">{{ errorEscaneo() }}</p>
+        }
+      </section>
+
+      <section class="qr-card qr-card--preview">
+        <header class="qr-card__head">
+          <h2>Resultado</h2>
+          <p>Equipo detectado a partir del código leído.</p>
+        </header>
+
+        @if (ultimoEscaneo(); as texto) {
+          <div class="qr-link-box">
+            <span>Contenido leído</span>
+            <code>{{ texto }}</code>
+          </div>
+          @if (cargandoDetectado()) {
+            <p class="qr-hint">Buscando equipo…</p>
+          } @else {
+            @if (articuloDetectado(); as eq) {
+              <article class="qr-id-card qr-id-card--result">
+                <div class="qr-id-card__photo" [class.has-image]="!!eq.imagen_url">
+                  @if (eq.imagen_url) {
+                    <img [src]="eq.imagen_url" [alt]="eq.nombre" />
+                  } @else {
+                    <span class="qr-id-card__photo-empty" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <circle cx="9" cy="11" r="2" />
+                        <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                      </svg>
+                      Sin imagen
+                    </span>
+                  }
+                </div>
+                <div class="qr-id-card__body">
+                  <header class="qr-id-card__head">
+                    <div class="qr-id-card__titles">
+                      <code>{{ eq.numero_serie || eq.codigo }}</code>
+                      <div class="qr-id-card__title-row">
+                        <strong>{{ eq.nombre }}</strong>
+                        @let badgeDet = badgeDetectado();
+                        <app-status-badge
+                          [tipo]="badgeDet.tipo"
+                          [label]="badgeDet.label"
+                          [fondoColor]="badgeDet.fondoColor"
+                          [textoColor]="badgeDet.textoColor"
+                        />
+                      </div>
+                    </div>
+                  </header>
+                  <dl class="qr-id-card__meta">
+                    <div>
+                      <dt>Agencia</dt>
+                      <dd>{{ eq.agencia_nombre || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Categoría</dt>
+                      <dd>{{ eq.categoria_nombre || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Subcategoría</dt>
+                      <dd>{{ eq.subcategoria_nombre || '—' }}</dd>
+                    </div>
+                  </dl>
+                  <button type="button" class="btn btn--primary qr-cta" (click)="abrirFichaDetectada()">
+                    Abrir ficha del equipo
+                  </button>
+                </div>
+              </article>
+            } @else {
+              <p class="qr-hint">No coincide con un equipo registrado.</p>
+            }
+          }
+        } @else {
+          <div class="qr-empty">
+            <p>Escanea o sube una imagen para ver el resultado.</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<div id="qr-file-scanner-temp" class="scanner-hidden" aria-hidden="true"></div>

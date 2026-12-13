@@ -1,0 +1,79 @@
+@if (drawerVisible && usuario) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="usuario-detail-drawer-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Usuarios y roles</p>
+            <h2 id="usuario-detail-drawer-title">{{ usuario.nombre }}</h2>
+            <p>Información de acceso y asignación del usuario.</p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <div class="usr-detail__hero">
+            <span class="usr-detail__avatar">{{ usuario.iniciales }}</span>
+            <div class="usr-detail__hero-text">
+              <strong>{{ usuario.nombre }}</strong>
+              <span>{{ usuario.correo }}</span>
+            </div>
+          </div>
+
+          <div class="usr-detail__badge">
+            @if (usuario.activo) {
+              <app-status-badge tipo="disponible" label="Activo" />
+            } @else {
+              <app-status-badge tipo="en_mantenimiento" label="Inactivo" />
+            }
+          </div>
+
+          <h4 class="ui-drawer__section">Datos del usuario</h4>
+
+          <div class="usr-detail__grid">
+            <label class="usr-detail__field">
+              <span>Rol</span>
+              <div class="usr-detail__value">{{ usuario.rol }}</div>
+            </label>
+
+            <label class="usr-detail__field">
+              <span>Agencia</span>
+              <div class="usr-detail__value">{{ usuario.agencia }}</div>
+            </label>
+
+            <label class="usr-detail__field usr-detail__field--full">
+              <span>Bodega asignada</span>
+              <div class="usr-detail__value">{{ usuario.bodega ?? 'Sin bodega asignada' }}</div>
+            </label>
+
+            <label class="usr-detail__field usr-detail__field--full">
+              <span>Identificador</span>
+              <div class="usr-detail__value usr-detail__value--mono">{{ usuario.uuid }}</div>
+            </label>
+          </div>
+        </div>
+
+        <footer class="ui-drawer__foot">
+          <button type="button" class="usr-detail__btn usr-detail__btn--ghost" (click)="cerrar()">
+            Cerrar
+          </button>
+          <button type="button" class="usr-detail__btn usr-detail__btn--primary" (click)="onEditar()">
+            Editar usuario
+          </button>
+        </footer>
+      </article>
+    </aside>
+  </div>
+}

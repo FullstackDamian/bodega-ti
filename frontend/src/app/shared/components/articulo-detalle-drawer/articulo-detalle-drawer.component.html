@@ -1,0 +1,271 @@
+@if (drawerVisible) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="art-detalle-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Inventario</p>
+            <h2 id="art-detalle-title">Detalle del equipo</h2>
+            @if (detalle(); as headerArt) {
+              <p>{{ headerArt.categoria_nombre || 'Equipo' }} · {{ headerArt.subcategoria_nombre || '—' }}</p>
+            }
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body art-detalle">
+          @if (detalle(); as art) {
+            <div class="art-detalle__hero">
+              <div class="art-detalle__photo" [class.has-image]="!!art.imagen_url && fichaLista()">
+                @if (fichaLista() && art.imagen_url) {
+                  <button
+                    type="button"
+                    class="art-detalle__photo-btn"
+                    (click)="ampliarImagen($event)"
+                    [attr.aria-label]="'Ampliar imagen de ' + art.nombre"
+                    title="Ampliar imagen"
+                  >
+                    <img [src]="art.imagen_url" [alt]="art.nombre" />
+                    <span class="art-detalle__photo-zoom" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <circle cx="11" cy="11" r="7" />
+                        <path stroke-linecap="round" d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
+                      </svg>
+                    </span>
+                  </button>
+                } @else if (!fichaLista()) {
+                  <span class="art-detalle__skel art-detalle__skel--photo" aria-hidden="true"></span>
+                } @else {
+                  <span class="art-detalle__photo-empty" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <circle cx="9" cy="11" r="2" />
+                      <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                    </svg>
+                    Sin imagen
+                  </span>
+                }
+              </div>
+              <div class="art-detalle__identity">
+                <code>{{ art.numero_serie || art.codigo }}</code>
+                <div class="art-detalle__title-row">
+                  <h3>{{ art.nombre }}</h3>
+                  <div class="art-detalle__badges">
+                    @let badgeInv = badgeInventario(art);
+                    <app-status-badge
+                      [tipo]="badgeInv.tipo"
+                      [label]="badgeInv.label"
+                      [fondoColor]="badgeInv.fondoColor"
+                      [textoColor]="badgeInv.textoColor"
+                    />
+                    @if (badgeInicial(art); as badgeIni) {
+                      <app-status-badge
+                        [tipo]="badgeIni.tipo"
+                        [label]="badgeIni.label"
+                        [fondoColor]="badgeIni.fondoColor"
+                        [textoColor]="badgeIni.textoColor"
+                      />
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            @if (error()) {
+              <p class="art-detalle__warn" role="status">{{ error() }}</p>
+            }
+
+            @if (!fichaLista()) {
+              <div class="art-detalle__loading" role="status" aria-live="polite">
+                <p class="art-detalle__hint">Cargando ficha del equipo…</p>
+                <div class="art-detalle__skel-block" aria-hidden="true"></div>
+                <div class="art-detalle__skel-block" aria-hidden="true"></div>
+                <div class="art-detalle__skel-block art-detalle__skel-block--tall" aria-hidden="true"></div>
+              </div>
+            } @else {
+              <section class="art-detalle__section">
+                <h4>Ubicación y préstamo</h4>
+                <dl class="art-detalle__grid">
+                  <div>
+                    <dt>Agencia</dt>
+                    <dd>{{ art.agencia_nombre || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Categoría</dt>
+                    <dd>{{ art.categoria_nombre || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Subcategoría</dt>
+                    <dd>{{ art.subcategoria_nombre || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Estado inicial</dt>
+                    <dd>
+                      @if (badgeInicial(art); as badgeIni) {
+                        <app-status-badge
+                          [tipo]="badgeIni.tipo"
+                          [label]="badgeIni.label"
+                          [fondoColor]="badgeIni.fondoColor"
+                          [textoColor]="badgeIni.textoColor"
+                        />
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>N.º de serie</dt>
+                    <dd>{{ art.numero_serie || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>En poder de</dt>
+                    <dd>{{ art.asignado_a || '—' }}</dd>
+                  </div>
+                  @if (art.lider_nombre && art.lider_nombre !== art.asignado_a) {
+                    <div>
+                      <dt>Prestado al líder</dt>
+                      <dd>{{ art.lider_nombre }}</dd>
+                    </div>
+                  }
+                  <div>
+                    <dt>Aprobado por</dt>
+                    <dd>{{ art.aprobado_por || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Devolución prevista</dt>
+                    <dd>
+                      @if (art.tipo_asignacion === 'permanente') {
+                        Sin plazo
+                      } @else if (art.fecha_devolucion_prevista) {
+                        {{ art.fecha_devolucion_prevista | date: 'dd/MM/yyyy' }}
+                      } @else {
+                        —
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section class="art-detalle__section">
+                <h4>Ficha</h4>
+                <dl class="art-detalle__grid">
+                  <div>
+                    <dt>Marca</dt>
+                    <dd>{{ textoFicha(art.marca) }}</dd>
+                  </div>
+                  @if (!esCategoriaBodega(art)) {
+                    <div>
+                      <dt>Modelo</dt>
+                      <dd>{{ textoFicha(art.modelo) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Año</dt>
+                      <dd>
+                        @if (art.anio) {
+                          {{ art.anio | date: 'yyyy' }}
+                        } @else {
+                          —
+                        }
+                      </dd>
+                    </div>
+                  }
+                  <div>
+                    <dt>Color</dt>
+                    <dd>{{ textoFicha(art.color) }}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              @if (!esCategoriaBodega(art) && tieneComponentes(art)) {
+                <section class="art-detalle__section">
+                  <h4>Componentes</h4>
+                  <dl class="art-detalle__grid">
+                    @for (s of specLabels; track s.key) {
+                      @if (valorJson(art.especificacion, s.key) !== '—') {
+                        <div>
+                          <dt>{{ s.label }}</dt>
+                          <dd>{{ valorJson(art.especificacion, s.key) }}</dd>
+                        </div>
+                      }
+                    }
+                  </dl>
+                </section>
+              }
+
+              @if (!esCategoriaBodega(art) && incluidosEntries(art).length) {
+                <section class="art-detalle__section">
+                  <h4>Incluidos</h4>
+                  <dl class="art-detalle__grid">
+                    @for (inc of incluidosEntries(art); track inc.key) {
+                      <div>
+                        <dt>{{ inc.label }}</dt>
+                        <dd>{{ inc.value }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
+
+              <section class="art-detalle__section">
+                <h4>Condiciones</h4>
+                <dl class="art-detalle__grid art-detalle__grid--stack">
+                  @for (c of condicionLabelsVisibles(art); track c.key) {
+                    <div>
+                      <dt>{{ c.label }}</dt>
+                      <dd>{{ valorJson(art.condiciones, c.key) }}</dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+            }
+          } @else {
+            <p class="art-detalle__hint">No hay equipo seleccionado.</p>
+          }
+        </div>
+      </article>
+    </aside>
+  </div>
+
+  @if (imagenAmpliada()) {
+    @if (detalle(); as artZoom) {
+      @if (artZoom.imagen_url) {
+        <div
+          #lightbox
+          class="art-detalle__lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Imagen ampliada del equipo"
+          (click)="cerrarImagenAmpliada($event)"
+        >
+          <button
+            type="button"
+            class="art-detalle__lightbox-close"
+            (click)="cerrarImagenAmpliada($event)"
+            aria-label="Cerrar imagen ampliada"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+          <img
+            [src]="artZoom.imagen_url"
+            [alt]="artZoom.nombre"
+            (click)="$event.stopPropagation()"
+          />
+        </div>
+      }
+    }
+  }
+}

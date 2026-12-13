@@ -1,0 +1,231 @@
+:host {
+  display: contents;
+}
+
+.pro-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 200);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.pro-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(15 23 42 / 0.5);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.pro-modal__panel {
+  position: relative;
+  z-index: 1;
+  width: min(34rem, 100%);
+  max-height: min(92vh, 46rem);
+  overflow: auto;
+  padding: 1.35rem 1.5rem 1.5rem;
+  animation: pro-modal-in 0.18s ease-out;
+  background: var(--dash-bg-soft, #ffffff);
+  backdrop-filter: none;
+  border: 1px solid var(--dash-border-strong, var(--dash-border, #cbd5e1));
+  border-radius: var(--dash-radius-xl, var(--ui-radius-xl, 8px));
+  box-shadow: var(--ui-shadow-lg, 0 12px 32px rgb(15 23 42 / 0.25));
+}
+
+@keyframes pro-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pro-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.pro-modal__titles {
+  flex: 1;
+  min-width: 0;
+
+  h2 {
+    margin: 0 0 0.15rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--dash-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--dash-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.pro-modal__close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dash-text-muted);
+  cursor: pointer;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--dash-text) 8%, transparent);
+    color: var(--dash-text);
+  }
+}
+
+.pro-modal__resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--dash-text) 4%, transparent);
+  border: 1px solid var(--dash-border, #e2e8f0);
+
+  div {
+    min-width: 0;
+  }
+
+  dt {
+    margin: 0 0 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dash-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dash-text);
+
+    code {
+      font-size: 0.8rem;
+    }
+  }
+}
+
+.pro-modal__hint {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--dash-text-muted);
+}
+
+.pro-modal__form {
+  display: grid;
+  gap: 0.85rem;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+
+    span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--dash-text);
+
+      em {
+        font-style: normal;
+        color: var(--ui-status-red, #dc2626);
+      }
+    }
+  }
+
+  input[type='date'],
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--dash-border, #e2e8f0);
+    border-radius: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--dash-text);
+    background: var(--dash-bg-soft, #fff);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+  }
+}
+
+.pro-modal__error {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ui-status-red, #dc2626);
+}
+
+.pro-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.pro-modal__btn {
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--ghost {
+    border: 1px solid var(--dash-border, #e2e8f0);
+    background: transparent;
+    color: var(--dash-text);
+  }
+
+  &--primary {
+    border: 1px solid var(--ui-blue-700, #1d4ed8);
+    background: var(--ui-blue-700, #1d4ed8);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: var(--primary-hover, #1e50c8);
+      border-color: var(--primary-hover, #1e50c8);
+      color: #fff;
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .pro-modal__resumen {
+    grid-template-columns: 1fr;
+  }
+}

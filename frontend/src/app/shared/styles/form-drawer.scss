@@ -1,0 +1,233 @@
+// Drawer lateral compartido (abrir/cerrar con translateX)
+// Consumir vía @use o @import desde componentes encapsulados.
+
+$ui-drawer-ms: 0.38s;
+$ui-drawer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+.ui-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 200);
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.ui-drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--sidebar-bg-2, #050810) 62%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.ui-drawer.is-open .ui-drawer__backdrop {
+  opacity: 1;
+}
+
+.ui-drawer__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  width: min(62vw, 52rem);
+  max-width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: clamp(1rem, 2.4vh, 1.75rem) clamp(1rem, 2vw, 1.5rem);
+  box-sizing: border-box;
+  background: var(--dash-bg, var(--bg-subtle, #eef2f6));
+  border-left: none;
+  box-shadow: -16px 0 40px color-mix(in srgb, var(--dash-bg, #eef2f6) 40%, transparent);
+  transform: translateX(100%);
+  transition: transform $ui-drawer-ms $ui-drawer-ease;
+  will-change: transform;
+}
+
+:host-context(html[data-theme="dark"]) .ui-drawer__panel,
+:host-context(body.dark-mode) .ui-drawer__panel {
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 0% 0%,
+      var(--dash-shell-glow-1, rgba(37, 99, 235, 0.18)),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 70% 45% at 100% 100%,
+      var(--dash-shell-glow-2, rgba(79, 139, 255, 0.1)),
+      transparent 52%
+    ),
+    var(--dash-bg, #050810);
+  border-left: 1px solid color-mix(in srgb, var(--dash-accent, #4f8bff) 28%, var(--dash-border, transparent));
+  box-shadow:
+    -16px 0 40px color-mix(in srgb, var(--dash-bg, #050810) 45%, transparent),
+    -10px 0 32px var(--dash-shell-glow-1, rgba(37, 99, 235, 0.18));
+}
+
+.ui-drawer.is-open .ui-drawer__panel {
+  transform: translateX(0);
+}
+
+.ui-drawer__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: clamp(1.1rem, 2vh, 1.55rem) clamp(1.1rem, 2vw, 1.65rem);
+  background: var(--dash-bg-soft, var(--surface-elevated, #ffffff));
+  color: var(--dash-text, var(--text-primary));
+  border: 1px solid var(--dash-border, var(--border));
+  border-radius: var(--dash-radius-xl, var(--ins-border-radius-xl, 8px));
+  // Card sobre el gris del canvas (claro) o el fondo del shell (oscuro).
+  box-shadow: var(--dash-glass-shadow, var(--ui-shadow-lg));
+  overflow: hidden;
+}
+
+.ui-drawer__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-shrink: 0;
+}
+
+.ui-drawer__titles {
+  min-width: 0;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--dash-text, var(--text-primary));
+  }
+
+  p {
+    margin: 0.28rem 0 0;
+    font-size: 0.86rem;
+    color: var(--dash-text-muted, var(--text-muted));
+  }
+}
+
+.ui-drawer__eyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-text-soft, var(--text-soft));
+}
+
+.ui-drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--dash-border, var(--border)) 70%, transparent);
+  border-radius: var(--dash-radius-btn, var(--ins-border-radius, 4px));
+  background: transparent;
+  color: var(--dash-text-muted, var(--text-muted));
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
+    color: var(--dash-text, var(--text-primary));
+    border-color: var(--dash-border, var(--border));
+    background: var(--dash-surface-hover, var(--surface-hover));
+  }
+}
+
+.ui-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  /* Barra oculta (oscuro/claro); el contenido sigue scrolleable. */
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  scrollbar-color: transparent transparent;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-thumb,
+  &::-webkit-scrollbar-corner {
+    display: none;
+    background: transparent;
+  }
+}
+
+.ui-drawer__section {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--dash-text, var(--text-primary));
+  flex-shrink: 0;
+}
+
+.ui-drawer__foot {
+  display: flex;
+  margin-top: auto;
+  padding-top: 0.25rem;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .ui-drawer__panel {
+    width: min(100vw, 36rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .ui-drawer__panel {
+    width: 100vw;
+    padding:
+      calc(0.65rem + env(safe-area-inset-top, 0px))
+      0.65rem
+      calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ui-drawer__card {
+    padding: 0.95rem 0.85rem;
+    border-radius: calc(var(--dash-radius-xl, 8px) - 2px);
+  }
+
+  .ui-drawer__close {
+    width: 2.45rem;
+    height: 2.45rem;
+  }
+}

@@ -1,0 +1,168 @@
+<div class="login">
+  <section class="login__brand" aria-label="Seguridad de cuenta">
+    <div class="login__brand-inner">
+      <header class="login__brand-header">
+        <span class="login__logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="48" height="48" rx="10" fill="#1d4ed8" />
+            <g fill="#ffffff">
+              <rect x="11" y="11.5" width="26" height="6.5" rx="1.5" />
+              <rect x="11" y="21" width="26" height="6.5" rx="1.5" />
+              <rect x="11" y="30.5" width="26" height="6.5" rx="1.5" />
+            </g>
+          </svg>
+        </span>
+        <span class="login__brand-name">BodegaTI</span>
+      </header>
+      <div class="login__brand-body">
+        <p class="login__eyebrow">Primer ingreso</p>
+        <h1 class="login__headline">
+          Personaliza tu
+          <span class="login__headline-accent">contraseña</span>
+        </h1>
+        <p class="login__description">
+          Por seguridad debes definir una contraseña propia antes de continuar.
+          Usa la clave temporal que te entregó administración como contraseña actual.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="login__panel" aria-label="Nueva contraseña">
+    <img
+      class="login__panel-bg"
+      src="images/login/fondo1.svg"
+      alt=""
+      aria-hidden="true"
+    />
+    <div class="login__panel-inner">
+      <div class="login__card">
+        <div class="login__secure-badge">
+          <span class="login__secure-dot" aria-hidden="true"></span>
+          Paso obligatorio
+        </div>
+
+        <h2 class="login__title">Define tu contraseña</h2>
+        <p class="login__subtitle">
+          Hola {{ auth.displayNombre() }}. Este paso solo se pide la primera vez
+          (o si bodega restableció tu acceso).
+        </p>
+
+        <form class="login__form" (ngSubmit)="onSubmit()">
+          @if (errorMessage()) {
+            <p class="login__error" role="alert">{{ errorMessage() }}</p>
+          }
+
+          <label class="login__field">
+            <span class="login__label">Contraseña actual (temporal)</span>
+            <span class="login__password-wrap">
+              <input
+                class="login__input login__input--password"
+                [type]="showActual ? 'text' : 'password'"
+                name="passwordActual"
+                [(ngModel)]="passwordActual"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="login__password-toggle"
+                (click)="showActual = !showActual"
+                [attr.aria-label]="showActual ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              >
+                @if (showActual) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58A3 3 0 0012 15a3 3 0 002.42-4.42M9.88 4.24A10.94 10.94 0 0112 5c5.52 0 9.78 4.03 10 9.5a10.4 10.4 0 01-4.12 5.36M6.11 6.11A10.94 10.94 0 003 14.5c.22 5.47 4.48 9.5 10 9.5 1.61 0 3.13-.38 4.47-1.05" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                }
+              </button>
+            </span>
+          </label>
+
+          <label class="login__field">
+            <span class="login__label">Nueva contraseña</span>
+            <span class="login__password-wrap">
+              <input
+                class="login__input login__input--password"
+                [type]="showNueva ? 'text' : 'password'"
+                name="passwordNueva"
+                [(ngModel)]="passwordNueva"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="login__password-toggle"
+                (click)="showNueva = !showNueva"
+                [attr.aria-label]="showNueva ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              >
+                @if (showNueva) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58A3 3 0 0012 15a3 3 0 002.42-4.42M9.88 4.24A10.94 10.94 0 0112 5c5.52 0 9.78 4.03 10 9.5a10.4 10.4 0 01-4.12 5.36M6.11 6.11A10.94 10.94 0 003 14.5c.22 5.47 4.48 9.5 10 9.5 1.61 0 3.13-.38 4.47-1.05" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                }
+              </button>
+            </span>
+          </label>
+
+          <label class="login__field">
+            <span class="login__label">Confirmar nueva contraseña</span>
+            <span class="login__password-wrap">
+              <input
+                class="login__input login__input--password"
+                [type]="showConfirmar ? 'text' : 'password'"
+                name="passwordConfirmar"
+                [(ngModel)]="passwordConfirmar"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="login__password-toggle"
+                (click)="showConfirmar = !showConfirmar"
+                [attr.aria-label]="showConfirmar ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              >
+                @if (showConfirmar) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58A3 3 0 0012 15a3 3 0 002.42-4.42M9.88 4.24A10.94 10.94 0 0112 5c5.52 0 9.78 4.03 10 9.5a10.4 10.4 0 01-4.12 5.36M6.11 6.11A10.94 10.94 0 003 14.5c.22 5.47 4.48 9.5 10 9.5 1.61 0 3.13-.38 4.47-1.05" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                }
+              </button>
+            </span>
+          </label>
+
+          <button type="submit" class="login__submit" [disabled]="loading()">
+            @if (loading()) {
+              <span class="login__submit-loading">…</span>
+            } @else {
+              Guardar y continuar
+            }
+          </button>
+
+          <button type="button" class="login__forgot login__forgot--block" (click)="cerrarSesion()">
+            Cerrar sesión
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</div>

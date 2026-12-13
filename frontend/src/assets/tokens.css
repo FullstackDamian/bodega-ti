@@ -1,0 +1,482 @@
+/**
+ * BodegaTI · Línea gráfica
+ * Fuente de verdad de design tokens para este proyecto.
+ *
+ * Regla: en componentes nuevos usar variables semánticas (--surface, --primary)
+ * y tokens de estado (--ui-status-*), no hex sueltos.
+ */
+
+html,
+:root {
+  /* Controles nativos (popup de <select>, date pickers, scrollbars) en claro */
+  color-scheme: light;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 1. MARCA — Azul BodegaTI
+   * Uso en BodegaTI:
+   *   -500 PRIMARY → botones CTA, links, acentos login, tab activo inventario
+   *   -400 / glow   → hover, ítem sidebar/topbar activo, highlights login
+   *   -50..200      → fondos suaves KPI info, inputs focus, badges info
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-blue-50: #eff4ff;
+  --ui-blue-100: #dbe6ff;
+  --ui-blue-200: #b8ceff;
+  --ui-blue-300: #8aaeff;
+  --ui-blue-400: #5c8bff;
+  --ui-blue-500: #2563eb; /* PRIMARY oficial */
+  --ui-blue-600: #1e50c8; /* hover botón primario (modo claro) */
+  --ui-blue-700: #1a40a0; /* texto/enlaces sobre fondos claros */
+  --ui-blue-glow: #4f8bff; /* glow login, avatar topbar, sidebar activo */
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 2. NEUTROS — Ink
+   * Uso en BodegaTI:
+   *   -900 → topbar bodeguero, login fondo oscuro, títulos principales
+   *   -800..700 → textos fuertes en cards inventario
+   *   -500..400 → subtítulos, labels tabla, metadata
+   *   -200..100 → bordes, fondos muted, filas hover
+   *   -50        → canvas página admin (área tras las cards)
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-ink-900: #0a0f1a;
+  --ui-ink-800: #111827;
+  --ui-ink-700: #1f2937;
+  --ui-ink-600: #374151;
+  --ui-ink-500: #6b7280;
+  --ui-ink-400: #9ca3af;
+  --ui-ink-300: #d1d5db;
+  --ui-ink-200: #e5e7eb;
+  --ui-ink-100: #f3f4f6;
+  --ui-ink-50: #f8fafc;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 3. ESTADOS SEMÁNTICOS
+   * Uso en BodegaTI:
+   *   info    → equipos en revisión / flujo aprobada
+   *   success → Disponible, devuelta, KPI verde
+   *   warning → devolución por vencer, mantención KPI naranja
+   *   danger  → En uso, vencido, errores formulario
+   *   violet  → Reservado
+   *   slate   → borrador / pendiente neutro
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-status-info: #3b82f6;
+  --ui-status-success: #10b981;
+  --ui-status-warning: #f59e0b;
+  --ui-status-danger: #ef4444;
+  --ui-status-violet: #8b5cf6;
+  --ui-status-pink: #ec4899;
+  --ui-status-amber: #d97706;
+  --ui-status-slate: #64748b;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 3b. CAPAS (z-index) — chrome móvil > contenido; modales > chrome
+   * Evita que inputs/search del scroll pasen por encima del header fijo.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --z-base: 0;
+  --z-local: 2;
+  --z-dropdown: 30;
+  --z-chrome: 100;
+  --z-chrome-fab: 95;
+  --z-chrome-overlay: 110;
+  --z-chrome-drawer: 120;
+  --z-chrome-notif: 130;
+  --z-modal: 200;
+  --z-toast: 300;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 4. SEMÁNTICOS — Modo claro (vista bodeguero / inventario)
+   * Sección: /admin/* — canvas blanco/gris, cards blancas, tabla equipos
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --bg: #ffffff;
+  --bg-subtle: #eef2f6;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f4f7fb;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --text-soft: #94a3b8;
+  --primary: #2563eb;
+  --primary-hover: #1e50c8;
+  --primary-fg: #ffffff;
+  --accent-italic: #2563eb;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 5. TOPBAR / SIDEBAR — Siempre oscuro (monovista bodeguero)
+   * Sección: main-layout .bodega-topbar
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --sidebar-bg: #0a0f1a;
+  --sidebar-bg-2: #050810;
+  --sidebar-text: #e5e7eb;
+  --sidebar-text-muted: #6b7280;
+  --sidebar-item: transparent;
+  --sidebar-item-hover: rgba(255, 255, 255, 0.04);
+  --sidebar-item-active-bg: rgba(37, 99, 235, 0.14);
+  --sidebar-item-active-fg: #4f8bff;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 6. LOGIN — Vista oscura (/login)
+   * Canvas oscuro + card semitransparente sobre fondo1.svg
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --login-bg: #05070a;
+  --login-bg-glow: rgba(37, 99, 235, 0.12);
+  --login-surface: rgba(15, 23, 42, 0.92);
+  --login-card: rgba(15, 23, 42, 0.88);
+  --login-border: rgba(255, 255, 255, 0.08);
+  --login-border-strong: rgba(79, 139, 255, 0.55);
+  --login-accent: #4f8bff;
+  --login-accent-soft: rgba(37, 99, 235, 0.14);
+  --login-accent-border: rgba(79, 139, 255, 0.35);
+  --login-accent-bg: rgba(37, 99, 235, 0.08);
+  --login-accent-focus-border: rgba(79, 139, 255, 0.5);
+  --login-accent-focus-ring: rgba(37, 99, 235, 0.12);
+  --login-accent-icon-bg: rgba(37, 99, 235, 0.15);
+  --login-accent-icon-bg-strong: rgba(37, 99, 235, 0.18);
+  --login-green-bg: rgba(16, 185, 129, 0.12);
+  --login-purple-bg: rgba(139, 92, 246, 0.15);
+  --login-input-bg: rgba(255, 255, 255, 0.04);
+  --login-option-bg: rgba(255, 255, 255, 0.02);
+  --login-placeholder: rgba(148, 163, 184, 0.65);
+  --login-text: #f8fafc;
+  --login-text-muted: #94a3b8;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 7. GRADIENTES OFICIALES
+   * grad-primary → único CTA principal (login submit, botones +Nuevo equipo)
+   * grad-ink     → fondos auth / paneles marca login
+   * grad-sheen   → overlays decorativos suaves
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-grad-primary: linear-gradient(135deg, #2563eb 0%, #4f8bff 100%);
+  --ui-grad-ink: linear-gradient(180deg, #0a0f1a 0%, #111827 100%);
+  --ui-grad-sheen: linear-gradient(
+    135deg,
+    rgba(37, 99, 235, 0.08) 0%,
+    rgba(79, 139, 255, 0.02) 100%
+  );
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 8. TIPOGRAFÍA
+   * sans → UI general | mono → códigos LAP-001 en tabla inventario
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-font-sans:
+    "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 9. RADIOS — inventario / plataforma
+   * Fuente de verdad: --ins-border-radius*
+   *   base (4px)  → botones, inputs, dropdowns, ítems sidebar
+   *   sm (2px)    → badges, chips
+   *   lg (6px)    → cards, modales, barras flotantes
+   *   xl/xxl (8px)→ contenedores destacados
+   * Aliases --ui-radius-* mantienen compatibilidad con componentes existentes.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ins-border-radius: 4px;
+  --ins-border-radius-sm: 2px;
+  --ins-border-radius-lg: 6px;
+  --ins-border-radius-xl: 8px;
+  --ins-border-radius-xxl: 8px;
+
+  --ui-radius-sm: var(--ins-border-radius-sm);
+  --ui-radius-md: var(--ins-border-radius);
+  --ui-radius-lg: var(--ins-border-radius-lg);
+  --ui-radius-xl: var(--ins-border-radius-xl);
+
+  /* Select / desplegable nativo — chevron según tema */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 10. SOMBRAS
+   * sm → cards inventario | lg → modal | blue → CTA primario
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ui-shadow-sm:
+    0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ui-shadow-md:
+    0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 20px rgba(15, 23, 42, 0.05);
+  --ui-shadow-lg:
+    0 4px 12px rgba(15, 23, 42, 0.06), 0 16px 36px rgba(15, 23, 42, 0.06);
+  --ui-shadow-blue:
+    0 4px 14px rgba(37, 99, 235, 0.22), 0 2px 6px rgba(37, 99, 235, 0.12);
+  --ui-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.25);
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 11. OPACIDADES (escala oficial — no valores arbitrarios)
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-opacity-hover: 0.04;
+  --ui-opacity-border-dark: 0.08;
+  --ui-opacity-kpi-light: 0.12;
+  --ui-opacity-sidebar-active: 0.14;
+  --ui-opacity-kpi-dark: 0.18;
+  --ui-opacity-focus: 0.25;
+  --ui-opacity-modal: 0.4;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 12. ESPACIADO
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-space-7: 48px;
+  --ui-space-8: 64px;
+
+  /* KPI inventario — fondos iconos (12 % del color estado) */
+  --kpi-info-bg: #eff6ff;
+  --kpi-info-fg: var(--ui-status-info);
+  --kpi-success-bg: #ecfdf5;
+  --kpi-success-fg: var(--ui-status-success);
+  --kpi-danger-bg: #fef2f2;
+  --kpi-danger-fg: var(--ui-status-danger);
+  --kpi-warning-bg: #fff7ed;
+  --kpi-warning-fg: var(--ui-status-amber);
+
+  /* Documentos / footer powered by */
+  --doc-table-header: #f1f6ff;
+  --doc-totals-bg: #f1f6ff;
+  --doc-footer-text: #9ca3af;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 13. ALIASES LEGACY — compatibilidad styles.scss y componentes antiguos
+   * Migrar gradualmente a tokens semánticos (--surface, --primary, etc.)
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --brand-navy: var(--ui-blue-700);
+  --brand-periwinkle: var(--ui-blue-300);
+  --brand-black: var(--ui-ink-900);
+  --surface-base: var(--bg-subtle);
+  --surface-elevated: var(--surface);
+  --surface-hover: var(--ui-ink-100);
+  --text-primary: var(--text);
+  --text-secondary: var(--ui-ink-500);
+  --text-caption: var(--text-soft);
+  --accent: var(--primary);
+  --accent-muted: var(--primary-hover);
+  --accent-soft: var(--ui-blue-100);
+  --sidebar-border: rgba(255, 255, 255, var(--ui-opacity-border-dark));
+  --sidebar-text-hover: #ffffff;
+  --sidebar-active-bg: var(--sidebar-item-active-bg);
+  --sidebar-active-text: var(--sidebar-item-active-fg);
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 11. TOPBAR — tokens semánticos (modo claro por defecto)
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --topbar-bg: rgba(255, 255, 255, 0.92);
+  --topbar-border: rgba(15, 23, 42, 0.06);
+  --topbar-text: #64748b;
+  --topbar-text-strong: #0f172a;
+  --topbar-nav-bg: #f1f5f9;
+  --topbar-nav-border: rgba(15, 23, 42, 0.06);
+  --topbar-nav-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --topbar-btn-bg: #ffffff;
+  --topbar-btn-border: #e2e8f0;
+  --topbar-btn-hover-bg: #f8fafc;
+  --topbar-btn-hover-border: #cbd5e1;
+  --topbar-tab-hover-bg: #e2e8f0;
+  --topbar-tab-active-bg: #ffffff;
+  --topbar-tab-active-fg: var(--ui-blue-600);
+  --topbar-tab-active-ring: rgba(37, 99, 235, 0.18);
+  --topbar-theme-active-bg: rgba(37, 99, 235, 0.08);
+  --topbar-theme-active-fg: var(--ui-blue-600);
+  --topbar-notify-dot-border: #ffffff;
+  --topbar-glass-bg: rgba(255, 255, 255, 0.88);
+  --topbar-glass-border: rgba(15, 23, 42, 0.06);
+  --topbar-glass-solid: rgba(255, 255, 255, 0.92);
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 12. DASHBOARD INVENTARIO — glass / mosaic (modo claro principal)
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --dash-bg: #eef2f6;
+  --dash-bg-soft: #ffffff;
+  --dash-surface: #ffffff;
+  --dash-surface-hover: #f8fafc;
+  --dash-border: #e2e8f0;
+  --dash-border-strong: #cbd5e1;
+  --dash-text: #0f172a;
+  --dash-text-muted: #64748b;
+  --dash-text-soft: #94a3b8;
+  --dash-accent: var(--ui-blue-600);
+  --dash-accent-solid: var(--ui-blue-500);
+  --dash-glass-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.05);
+  --dash-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --dash-glass-blur: none;
+  --dash-shell-glow-1: rgba(37, 99, 235, 0.06);
+  --dash-shell-glow-2: rgba(79, 139, 255, 0.04);
+  --dash-rail-bg: #ffffff;
+  --dash-rail-border: rgba(15, 23, 42, 0.07);
+  --dash-rail-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --dash-promo-bg: linear-gradient(145deg, #e8efff 0%, #f5f8ff 100%);
+  --dash-promo-border: rgba(37, 99, 235, 0.14);
+  --dash-chip-bg: #f1f5f9;
+  --dash-chip-border: rgba(15, 23, 42, 0.06);
+  --dash-chip-active-bg: rgba(15, 23, 42, 0.06);
+  --dash-view-active-bg: var(--ui-grad-primary);
+  --dash-filter-bg: #ffffff;
+  --dash-dropdown-bg: #ffffff;
+  --dash-table-th-bg: #f8fafc;
+  --dash-tx-icon-bg: #f1f5f9;
+  --dash-tx-entrega-fg: #dc2626;
+  --dash-tx-entrega-bg: rgba(239, 68, 68, 0.08);
+  --dash-tx-devolucion-fg: #059669;
+  --dash-tx-devolucion-bg: rgba(16, 185, 129, 0.08);
+  --dash-tx-solicitud-fg: var(--ui-blue-600);
+  --dash-tx-solicitud-bg: rgba(37, 99, 235, 0.08);
+  --dash-tx-amount-neg: #dc2626;
+  --dash-table-row-hover: #f8fafc;
+  --dash-bar-bg: #e2e8f0;
+  --dash-avatar-bg: #ffffff;
+  --dash-stat-bg: #ffffff;
+  --dash-stat-bg-hover: #f8fafc;
+  --dash-stat-shadow-active: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --dash-stat-val-disponibles: #059669;
+  --dash-stat-val-en_uso: #dc2626;
+  --dash-stat-val-mantencion: #c9892a;
+  --dash-stat-active-disponibles-bg: rgba(16, 185, 129, 0.08);
+  --dash-stat-active-disponibles-border: rgba(16, 185, 129, 0.28);
+  --dash-stat-active-en_uso-bg: rgba(239, 68, 68, 0.07);
+  --dash-stat-active-en_uso-border: rgba(239, 68, 68, 0.26);
+  --dash-stat-active-mantencion-bg: rgba(201, 137, 42, 0.06);
+  --dash-stat-active-mantencion-border: rgba(201, 137, 42, 0.2);
+  --dash-wallet-mantencion-front: linear-gradient(
+    135deg,
+    #a8680f 0%,
+    #d4a017 50%,
+    #e8c56e 100%
+  );
+  --dash-wallet-mantencion-peek-bg: rgba(212, 160, 23, 0.055);
+  --dash-wallet-mantencion-peek-border: rgba(212, 160, 23, 0.14);
+  --dash-wallet-mantencion-glow: rgba(168, 112, 32, 0.12);
+  --dash-wallet-chip: linear-gradient(135deg, #f5e8cc, #d4a017);
+  --dash-search-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --dash-chart-tooltip-bg: #ffffff;
+  --dash-chart-dot-ring: #ffffff;
+
+  /* Layout inventario — topbar mark ↔ sidebar rail */
+  --bodega-rail-inset-left: 1rem;
+  --bodega-rail-col-width: 5rem;
+}
+
+/* Modo oscuro global */
+body.dark-mode,
+html[data-theme="dark"] {
+  /* Controles nativos (popup de <select>, date pickers, scrollbars) en oscuro */
+  color-scheme: dark;
+
+  --bg: #05070a;
+  --bg-subtle: #0a0f1a;
+  --bg-elevated: #0f172a;
+  --surface: #0f172a;
+  --surface-muted: #111827;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-soft: #64748b;
+  --primary-hover: #4f8bff;
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --accent-soft: rgba(37, 99, 235, 0.14);
+
+  --ui-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --ui-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --ui-shadow-blue: 0 8px 24px rgba(37, 99, 235, 0.2);
+
+  --topbar-bg: var(--sidebar-bg);
+  --topbar-border: rgba(255, 255, 255, 0.06);
+  --topbar-text: var(--sidebar-text-muted);
+  --topbar-text-strong: var(--sidebar-text);
+  --topbar-nav-bg: rgba(255, 255, 255, 0.06);
+  --topbar-nav-border: rgba(255, 255, 255, 0.1);
+  --topbar-nav-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+  --topbar-btn-bg: rgba(255, 255, 255, 0.05);
+  --topbar-btn-border: rgba(255, 255, 255, 0.1);
+  --topbar-btn-hover-bg: rgba(255, 255, 255, 0.1);
+  --topbar-btn-hover-border: rgba(255, 255, 255, 0.14);
+  --topbar-tab-hover-bg: var(--sidebar-item-hover);
+  --topbar-tab-active-bg: var(--sidebar-item-active-bg);
+  --topbar-tab-active-fg: var(--sidebar-item-active-fg);
+  --topbar-tab-active-ring: rgba(79, 139, 255, 0.22);
+  --topbar-theme-active-bg: rgba(79, 139, 255, 0.16);
+  --topbar-theme-active-fg: var(--ui-blue-glow);
+  --topbar-notify-dot-border: var(--sidebar-bg-2);
+  --topbar-glass-bg: transparent;
+  --topbar-glass-border: transparent;
+  --topbar-glass-solid: var(--sidebar-bg);
+
+  --dash-glass-blur: blur(16px);
+  --dash-chip-bg: rgba(0, 0, 0, 0.22);
+  --dash-chip-border: var(--dash-border);
+  --dash-chip-active-bg: rgba(255, 255, 255, 0.12);
+  --dash-view-active-bg: var(--ui-grad-primary);
+  --dash-filter-bg: rgba(0, 0, 0, 0.2);
+  --dash-dropdown-bg: #0f172a;
+  --dash-table-th-bg: rgba(0, 0, 0, 0.15);
+  --dash-tx-icon-bg: rgba(255, 255, 255, 0.06);
+  --dash-tx-entrega-fg: #fca5a5;
+  --dash-tx-entrega-bg: rgba(239, 68, 68, 0.12);
+  --dash-tx-devolucion-fg: var(--dash-success);
+  --dash-tx-devolucion-bg: rgba(16, 185, 129, 0.12);
+  --dash-tx-solicitud-fg: var(--dash-accent);
+  --dash-tx-solicitud-bg: rgba(79, 139, 255, 0.12);
+  --dash-tx-amount-neg: #fca5a5;
+  --dash-table-row-hover: rgba(255, 255, 255, 0.03);
+  --dash-bar-bg: rgba(255, 255, 255, 0.12);
+  --dash-avatar-bg: rgba(255, 255, 255, 0.12);
+  --dash-stat-bg: rgba(0, 0, 0, 0.22);
+  --dash-stat-bg-hover: rgba(255, 255, 255, 0.06);
+  --dash-stat-shadow-active: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --dash-stat-val-disponibles: #6ee7b7;
+  --dash-stat-val-en_uso: #fca5a5;
+  --dash-stat-val-mantencion: #fcd34d;
+  --dash-stat-active-disponibles-bg: rgba(16, 185, 129, 0.12);
+  --dash-stat-active-disponibles-border: rgba(16, 185, 129, 0.45);
+  --dash-stat-active-en_uso-bg: rgba(239, 68, 68, 0.12);
+  --dash-stat-active-en_uso-border: rgba(239, 68, 68, 0.45);
+  --dash-stat-active-mantencion-bg: rgba(245, 158, 11, 0.12);
+  --dash-stat-active-mantencion-border: rgba(245, 158, 11, 0.45);
+  --dash-wallet-mantencion-front: linear-gradient(
+    135deg,
+    #78350f 0%,
+    var(--ui-status-warning) 55%,
+    #fbbf24 100%
+  );
+  --dash-wallet-mantencion-peek-bg: rgba(245, 158, 11, 0.1);
+  --dash-wallet-mantencion-peek-border: rgba(245, 158, 11, 0.22);
+  --dash-wallet-mantencion-glow: rgba(245, 158, 11, 0.28);
+  --dash-wallet-chip: linear-gradient(135deg, #fde68a, #f59e0b);
+  --dash-search-shadow: none;
+  --dash-chart-tooltip-bg: rgba(15, 23, 42, 0.97);
+  --dash-chart-dot-ring: #0f172a;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+
+  --dash-bg: var(--sidebar-bg-2);
+  --dash-bg-soft: var(--sidebar-bg);
+  --dash-surface: rgba(255, 255, 255, 0.06);
+  --dash-surface-hover: rgba(255, 255, 255, 0.09);
+  --dash-border: rgba(255, 255, 255, 0.08);
+  --dash-border-strong: rgba(255, 255, 255, 0.14);
+  --dash-text: #f1f5f9;
+  --dash-text-muted: #94a3b8;
+  --dash-text-soft: #64748b;
+  --dash-accent: var(--ui-blue-glow);
+  --dash-glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  --dash-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --dash-shell-glow-1: rgba(37, 99, 235, 0.18);
+  --dash-shell-glow-2: rgba(79, 139, 255, 0.1);
+  --dash-rail-bg: rgba(15, 23, 42, 0.72);
+  --dash-rail-border: rgba(255, 255, 255, 0.1);
+  --dash-rail-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  --dash-promo-bg: linear-gradient(
+    145deg,
+    rgba(26, 64, 160, 0.55) 0%,
+    rgba(37, 99, 235, 0.35) 100%
+  );
+  --dash-promo-border: rgba(79, 139, 255, 0.25);
+}

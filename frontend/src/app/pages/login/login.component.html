@@ -1,0 +1,288 @@
+<div class="login">
+  <section class="login__brand" aria-label="Información del sistema">
+    <div class="login__brand-inner">
+      <header class="login__brand-header">
+        <span class="login__logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="48" height="48" rx="10" fill="#1d4ed8" />
+            <g fill="#ffffff">
+              <rect x="11" y="11.5" width="26" height="6.5" rx="1.5" />
+              <rect x="11" y="21" width="26" height="6.5" rx="1.5" />
+              <rect x="11" y="30.5" width="26" height="6.5" rx="1.5" />
+            </g>
+          </svg>
+        </span>
+        <span class="login__brand-name">BodegaTI</span>
+      </header>
+
+      <div class="login__brand-body">
+        <p class="login__eyebrow">Sistema de gestión</p>
+        <h1 class="login__headline">
+          Control total de equipos y
+          <span class="login__headline-accent">activos TI</span>
+        </h1>
+        <p class="login__description">
+          Plataforma centralizada para la gestión de solicitudes, entregas y
+          devoluciones de equipos tecnológicos en todas las agencias.
+        </p>
+
+        <ul class="login__roles-info">
+          <li class="login__role-card">
+            <span
+              class="login__role-icon login__role-icon--blue"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01M9 13h.01M15 13h.01"
+                />
+              </svg>
+            </span>
+            <div>
+              <strong>Bodegueros</strong>
+              <p>Gestionan inventario, solicitudes y entregas</p>
+            </div>
+          </li>
+          <li class="login__role-card">
+            <span
+              class="login__role-icon login__role-icon--green"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 21a8 8 0 10-16 0M12 11a4 4 0 100-8 4 4 0 000 8"
+                />
+              </svg>
+            </span>
+            <div>
+              <strong>Usuarios</strong>
+              <p>Solicitan y gestionan sus equipos asignados</p>
+            </div>
+          </li>
+        </ul>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="login__panel" aria-label="Inicio de sesión">
+    <img
+      class="login__panel-bg"
+      src="images/login/fondo1.svg"
+      alt=""
+      aria-hidden="true"
+    />
+    <div class="login__panel-inner">
+      <div class="login__card">
+        <div class="login__secure-badge">
+          <span class="login__secure-dot" aria-hidden="true"></span>
+          Acceso seguro
+        </div>
+
+        <h2 class="login__title">¡Bienvenido de vuelta!</h2>
+        <p class="login__subtitle">
+          Selecciona tu perfil e ingresa tus credenciales para continuar.
+        </p>
+
+        <div
+          class="login__profile-picker"
+          role="radiogroup"
+          aria-label="Perfil de acceso"
+          [class.is-disabled]="loading()"
+        >
+          <button
+            type="button"
+            class="login__profile-option"
+            [class.login__profile-option--active]="role() === 'bodeguero'"
+            role="radio"
+            [attr.aria-checked]="role() === 'bodeguero'"
+            [disabled]="loading()"
+            (click)="selectRole('bodeguero')"
+          >
+            <span
+              class="login__profile-icon login__profile-icon--blue"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01M9 13h.01M15 13h.01"
+                />
+              </svg>
+            </span>
+            <span class="login__profile-text">
+              <strong>Bodeguero</strong>
+              <small>Acceso administrativo</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="login__profile-option"
+            [class.login__profile-option--active]="role() === 'usuario'"
+            role="radio"
+            [attr.aria-checked]="role() === 'usuario'"
+            [disabled]="loading()"
+            (click)="selectRole('usuario')"
+          >
+            <span
+              class="login__profile-icon login__profile-icon--purple"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 21a8 8 0 10-16 0M12 11a4 4 0 100-8 4 4 0 000 8"
+                />
+              </svg>
+            </span>
+            <span class="login__profile-text">
+              <strong>Usuario</strong>
+              <small>Solicitar equipos</small>
+            </span>
+          </button>
+        </div>
+
+        <form class="login__form" [class.is-loading]="loading()" (ngSubmit)="onSubmit()">
+          @if (errorMessage()) {
+            <p class="login__error" role="alert">{{ errorMessage() }}</p>
+          }
+
+          <label class="login__field">
+            <span class="login__label">Correo electrónico</span>
+            <input
+              class="login__input"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              placeholder="correo@empresa.com"
+              autocomplete="email"
+              [readonly]="loading()"
+              required
+            />
+          </label>
+
+          <label class="login__field">
+            <span class="login__label">Contraseña</span>
+            <span class="login__password-wrap">
+              <input
+                class="login__input login__input--password"
+                [type]="showPassword ? 'text' : 'password'"
+                name="password"
+                [(ngModel)]="password"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                [readonly]="loading()"
+                required
+              />
+              <button
+                type="button"
+                class="login__password-toggle"
+                (click)="togglePassword()"
+                [disabled]="loading()"
+                [attr.aria-label]="
+                  showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                "
+              >
+                @if (showPassword) {
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3 3l18 18M10.58 10.58A3 3 0 0012 15a3 3 0 002.42-4.42M9.88 4.24A10.94 10.94 0 0112 5c5.52 0 9.78 4.03 10 9.5a10.4 10.4 0 01-4.12 5.36M6.11 6.11A10.94 10.94 0 003 14.5c.22 5.47 4.48 9.5 10 9.5 1.61 0 3.13-.38 4.47-1.05"
+                    />
+                  </svg>
+                } @else {
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"
+                    />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                }
+              </button>
+            </span>
+          </label>
+
+          <div class="login__options">
+            <label class="login__remember">
+              <input
+                type="checkbox"
+                name="remember"
+                [(ngModel)]="rememberSession"
+              />
+              <span class="login__checkbox" aria-hidden="true"></span>
+              Mantener sesión activa
+            </label>
+            <a class="login__forgot" href="#">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <button type="submit" class="login__submit" [disabled]="loading()" [attr.aria-busy]="loading()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"
+              />
+            </svg>
+            @if (loading()) {
+              Ingresando…
+            } @else {
+              Ingresar al sistema
+            }
+          </button>
+        </form>
+
+        <p class="login__signup">
+          ¿Necesitas acceso?
+          <a href="#">Solicita tu cuenta →</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>

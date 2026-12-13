@@ -1,0 +1,78 @@
+# La aplicacion completa en local: base de datos, API y web.
+#
+#   docker compose up -d --build     levantar todo en http://localhost:8080
+#   docker compose up -d --wait db   solo la base, para desarrollar
+#   docker compose down              parar, conservando los datos
+#   docker compose down -v           parar y BORRAR la base y las fotos
+#
+# La primera vez que arranca, la base crea el esquema, los catalogos y los datos
+# de demostracion de backend/database.
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${DB_NAME:?falta en .env}
+      POSTGRES_USER: ${DB_USER:?falta en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta en .env}
+    ports:
+      # Solo en esta maquina, y en el 5433 para convivir con un PostgreSQL
+      # instalado en el sistema, que suele ocupar el 5432.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      # Desde la 18 la imagen guarda los datos en una subcarpeta por version, y
+      # el volumen se monta un nivel mas arriba que antes (sin `/data`).
+      - db-data:/var/lib/postgresql
+      # Se ejecutan por orden de nombre y SOLO con el volumen vacio.
+      - ./backend/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Por TCP: durante la carga inicial el servidor solo escucha en el socket
+      # local, asi que esto no da «listo» hasta que los scripts han terminado.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      # El .env que ya usa el backend en desarrollo, no una copia. Duplicar un
+      # fichero con la contrasena de la base y la clave de firma solo multiplica
+      # las formas de que se escape.
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # El .env apunta a localhost:5433, que es como se ve la base desde fuera.
+      # Entre contenedores se llega por el nombre del servicio y el puerto real.
+      DB_HOST: db
+      DB_PORT: 5432
+      # Dentro del contenedor no existe la carpeta del frontend a la que apunta
+      # el valor por defecto. Ver el comentario del Dockerfile del backend.
+      DEVOLUCION_IMAGES_DIR: /app/var/images
+    volumes:
+      # Las fotos de devolucion son almacenamiento CON ESTADO. Sin este volumen
+      # se borran al recrear el contenedor, y ese es justo el fallo que no se
+      # ve hasta que alguien busca una foto de hace un mes.
+      - devolucion-images:/app/var/images
+    restart: unless-stopped
+    # No se publica el 8080 al exterior a proposito: el unico camino al backend
+    # es a traves de nginx, igual que en produccion. Si se expusiera, se podria
+    # probar sin querer contra el puerto directo y no detectar los problemas de
+    # origen, que son justo los que este montaje existe para encontrar.
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  devolucion-images:

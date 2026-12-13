@@ -1,0 +1,57 @@
+<div
+  #root
+  class="ui-select"
+  [class.ui-select--embed]="variant === 'embed'"
+  [class.is-open]="open()"
+  [class.is-disabled]="disabledState()"
+  [class.has-value]="!!value()"
+>
+  <button
+    type="button"
+    class="ui-select__trigger"
+    [disabled]="disabledState()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="ariaLabel"
+    [attr.name]="name"
+    aria-haspopup="listbox"
+    (click)="toggle($event)"
+  >
+    <span class="ui-select__value">
+      <span class="ui-select__label">{{ displayLabel() }}</span>
+      @if (selected()?.subtitle; as sub) {
+        <span class="ui-select__subtitle">{{ sub }}</span>
+      }
+    </span>
+    <svg class="ui-select__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+    </svg>
+  </button>
+
+  @if (open()) {
+    <div class="ui-select__menu" role="listbox" (click)="$event.stopPropagation()">
+      <ul class="ui-select__list">
+        @for (opt of options; track opt.value) {
+          <li role="none">
+            <button
+              type="button"
+              class="ui-select__option"
+              role="option"
+              [class.is-active]="opt.value === value()"
+              [class.is-disabled]="!!opt.disabled"
+              [attr.aria-selected]="opt.value === value()"
+              [disabled]="!!opt.disabled"
+              (click)="selectOption(opt, $event)"
+            >
+              <span class="ui-select__option-label">{{ opt.label }}</span>
+              @if (opt.subtitle) {
+                <span class="ui-select__option-sub">{{ opt.subtitle }}</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="ui-select__empty">Sin opciones</li>
+        }
+      </ul>
+    </div>
+  }
+</div>

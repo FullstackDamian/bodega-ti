@@ -1,0 +1,596 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Mi equipo">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items inv-rail__items--scroll">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaSeccion() === 'activos'"
+          (click)="setVistaSeccion('activos')"
+          aria-label="Integrantes"
+          title="Integrantes"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM22 20v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Integrantes</span>
+        </button>
+
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaSeccion() === 'bajas'"
+          (click)="setVistaSeccion('bajas')"
+          aria-label="Dados de baja"
+          title="Dados de baja"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M3 12a9 9 0 109-9" />
+            <path stroke-linecap="round" d="M3 4v5h5" />
+            <path stroke-linecap="round" d="M12 7v5l3 2" />
+          </svg>
+          <span>Dados de baja</span>
+          @if (bajas().length > 0) {
+            <em class="equipo-rail-count">{{ bajas().length }}</em>
+          }
+        </button>
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <button type="button" class="inv-rail__btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <section class="equipo">
+      @if (!cargando() && !sinCuadrilla()) {
+        <header class="inv-toolbar equipo__toolbar">
+          <div class="equipo__resumen equipo__resumen--toolbar">
+            @if (vistaSeccion() === 'activos') {
+              <span><strong>{{ integrantes().length }}</strong> integrantes</span>
+              <span><strong>{{ totalConEquipos() }}</strong> con artículos</span>
+              <span><strong>{{ cuadrillas().length }}</strong> equipo(s)</span>
+            } @else {
+              <span><strong>{{ bajas().length }}</strong> dados de baja</span>
+            }
+          </div>
+
+          @if (vistaSeccion() === 'activos') {
+            <button
+              type="button"
+              class="inv-mosaic__cta inv-mosaic__cta--fill inv-toolbar__new"
+              (click)="abrirAlta()"
+            >
+              + Nuevo integrante
+            </button>
+          }
+        </header>
+      }
+
+      <div class="equipo__panel inv-glass" [class.is-ready]="!cargando()" [class.is-loading]="cargando()">
+      @if (cargando()) {
+        <div class="portal-loading" role="status" aria-live="polite">
+          <span class="portal-loading__orb" aria-hidden="true"></span>
+          <strong>Cargando información</strong>
+          <p>Estamos preparando tu equipo y sus fichas.</p>
+        </div>
+      } @else if (sinCuadrilla()) {
+        <div class="equipo__aviso">
+          <strong>Todavía no tienes ningún equipo asignado.</strong>
+          <p>
+            Los equipos los crea el administrador y te los asigna. Cuando tengas
+            uno, podrás dar de alta a tus integrantes aquí.
+          </p>
+        </div>
+      } @else if (vistaSeccion() === 'bajas') {
+        @if (bajas().length === 0) {
+          <p class="equipo__vacio">No hay fichas dadas de baja.</p>
+        } @else {
+          <p class="equipo__bajas-nota">
+            Sus fichas se conservan con el historial. Si alguien vuelve, reactívalo
+            desde Editar en vez de crear una ficha nueva.
+          </p>
+          <ul class="equipo-lista">
+            @for (p of bajas(); track p.uuid) {
+              <li class="equipo-lista__row equipo-lista__row--baja">
+                <span class="equipo-card__avatar equipo-card__avatar--sm" aria-hidden="true">{{ inicialesDe(p.nombre) }}</span>
+                <div class="equipo-lista__id">
+                  <strong>{{ p.nombre }}</strong>
+                  <small>{{ p.cargo || 'Sin cargo' }} · {{ nombreCuadrilla(p.cuadrilla_uuid) }}</small>
+                </div>
+                <span class="equipo__chip">Dado de baja</span>
+                <button
+                  type="button"
+                  class="equipo__icon-btn"
+                  (click)="abrirEdicion(p)"
+                  [attr.aria-label]="'Editar a ' + p.nombre"
+                  title="Editar"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      } @else if (integrantes().length === 0 && misArticulos().length === 0) {
+        <p class="equipo__vacio">
+          Aún no has creado integrantes. Usa «Nuevo integrante» para empezar.
+        </p>
+      } @else {
+        <ul class="equipo-lista">
+          <li class="equipo-lista__row equipo-lista__row--lider" [class.is-abierta]="miFilaExpandida()">
+            <span class="equipo-card__avatar equipo-card__avatar--sm equipo-card__avatar--lider" aria-hidden="true">{{ inicialesDe(auth.displayNombre()) }}</span>
+            <div class="equipo-lista__id">
+              <strong>{{ auth.displayNombre() }}</strong>
+              <small>Tú · líder · {{ cuadrillas().length }} equipo(s)</small>
+            </div>
+            @if (misArticulosCargando()) {
+              <span class="equipo__mini-nota">…</span>
+            } @else if (misArticulos().length > 0) {
+              <button
+                type="button"
+                class="equipo__ojo"
+                [class.is-abierto]="miFilaExpandida()"
+                (click)="toggleMiFila($event)"
+                [attr.aria-expanded]="miFilaExpandida()"
+                aria-controls="articulos-lider"
+                [attr.aria-label]="(miFilaExpandida() ? 'Ocultar' : 'Ver') + ' tus artículos'"
+                title="Ver artículos"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                  <circle cx="12" cy="12" r="3.2" />
+                </svg>
+                <em>{{ misArticulos().length }}</em>
+              </button>
+            } @else {
+              <span class="equipo-lista__meta">0 art.</span>
+            }
+            @if (miFilaExpandida()) {
+              <div class="equipo-lista__detalle" id="articulos-lider">
+                <p class="equipo__detalle-nota">
+                  Equipos que bodega te entregó y que no tiene ningún integrante.
+                </p>
+                <div class="equipo__articulos">
+                  @for (a of misFichas(); track a.clave) {
+                    <ng-container
+                      [ngTemplateOutlet]="fichaEquipo"
+                      [ngTemplateOutletContext]="{ $implicit: a, delLider: true }"
+                    />
+                  }
+                </div>
+              </div>
+            }
+          </li>
+
+          @for (p of integrantes(); track p.uuid) {
+            <li class="equipo-lista__row" [class.is-abierta]="estaExpandida(p.uuid)">
+              <span class="equipo-card__avatar equipo-card__avatar--sm" aria-hidden="true">{{ inicialesDe(p.nombre) }}</span>
+              <div class="equipo-lista__id">
+                <strong>{{ p.nombre }}</strong>
+                <small>{{ p.cargo || 'Sin cargo' }} · {{ nombreCuadrilla(p.cuadrilla_uuid) }}</small>
+              </div>
+
+              @if (p.asignaciones_activas > 0) {
+                <button
+                  type="button"
+                  class="equipo__ojo"
+                  [class.is-abierto]="estaExpandida(p.uuid)"
+                  (click)="toggleDetalle(p, $event)"
+                  [attr.aria-expanded]="estaExpandida(p.uuid)"
+                  [attr.aria-controls]="'articulos-' + p.uuid"
+                  [attr.aria-label]="(estaExpandida(p.uuid) ? 'Ocultar' : 'Ver') + ' artículos de ' + p.nombre"
+                  title="Ver artículos"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                    <circle cx="12" cy="12" r="3.2" />
+                  </svg>
+                  <em>{{ p.asignaciones_activas }}</em>
+                </button>
+              } @else {
+                <span class="equipo-lista__meta">0 art.</span>
+              }
+
+              <button
+                type="button"
+                class="equipo__icon-btn"
+                (click)="abrirEdicion(p)"
+                [attr.aria-label]="'Editar a ' + p.nombre"
+                title="Editar"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+              </button>
+
+              @if (estaExpandida(p.uuid)) {
+                <div class="equipo-lista__detalle" [id]="'articulos-' + p.uuid">
+                  @if (cargandoAsignaciones() === p.uuid) {
+                    <p class="equipo__detalle-estado">Cargando artículos…</p>
+                  } @else if (errorDe(p.uuid)) {
+                    <p class="equipo__detalle-estado equipo__detalle-estado--error">{{ errorDe(p.uuid) }}</p>
+                  } @else if (asignacionesDe(p.uuid).length === 0) {
+                    <p class="equipo__detalle-estado">Sin artículos en su poder.</p>
+                  } @else {
+                    <div class="equipo__articulos">
+                      @for (a of fichasDe(p.uuid); track a.clave) {
+                        <ng-container
+                          [ngTemplateOutlet]="fichaEquipo"
+                          [ngTemplateOutletContext]="{ $implicit: a }"
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (drawerVisible()) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="equipo-drawer-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrarModal()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Mi equipo</p>
+            <h2 id="equipo-drawer-title">
+              {{ editandoUuid() ? 'Editar integrante' : 'Nuevo integrante' }}
+            </h2>
+            <p>
+              {{
+                editandoUuid()
+                  ? 'Actualiza la ficha. Desde aquí también puedes desvincularlo.'
+                  : 'Crea una ficha de contacto. No es una cuenta de acceso.'
+              }}
+            </p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrarModal()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <form class="cat-form" (ngSubmit)="guardar()">
+            <label class="cat-form__field cat-form__field--full">
+              <span class="cat-form__label">Nombre completo</span>
+              <input class="cat-form__input" type="text" [(ngModel)]="form.nombre" name="eqNombre" placeholder="Ej. Ana Rojas" required />
+            </label>
+            <label class="cat-form__field">
+              <span class="cat-form__label">Cargo</span>
+              <input class="cat-form__input" type="text" [(ngModel)]="form.cargo" name="eqCargo" placeholder="Ej. Diseñadora" />
+            </label>
+            <label class="cat-form__field">
+              <span class="cat-form__label">Equipo</span>
+              <select class="cat-form__input" [(ngModel)]="form.cuadrillaUuid" name="eqCuadrilla">
+                @for (c of cuadrillas(); track c.uuid) {
+                  <option [value]="c.uuid">{{ c.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label class="cat-form__field">
+              <span class="cat-form__label">RUT</span>
+              <input class="cat-form__input" type="text" [(ngModel)]="form.rut" name="eqRut" placeholder="Opcional" />
+            </label>
+            <label class="cat-form__field">
+              <span class="cat-form__label">Correo</span>
+              <input class="cat-form__input" type="email" [(ngModel)]="form.correo" name="eqCorreo" placeholder="Opcional" />
+            </label>
+
+            @if (error()) {
+              <p class="equipo__error cat-form__field--full">{{ error() }}</p>
+            }
+
+            @if (editandoPersona(); as pEdit) {
+              <div class="equipo-drawer-danger cat-form__field--full">
+                @if (pEdit.activo) {
+                  <p>Si ya no forma parte del equipo, desvincúlalo. Su historial se conserva.</p>
+                  <button type="button" class="cat-form__btn cat-form__btn--ghost equipo-drawer-danger__btn" (click)="desvincularDesdeDrawer()">
+                    Desvincular integrante
+                  </button>
+                } @else {
+                  <p>Esta ficha está dada de baja. Puedes reactivarla para volver a usarla.</p>
+                  <button type="button" class="cat-form__btn cat-form__btn--primary" (click)="reactivarDesdeDrawer()">
+                    Reactivar integrante
+                  </button>
+                }
+              </div>
+            }
+          </form>
+        </div>
+
+        <footer class="ui-drawer__foot">
+          <button type="button" class="cat-form__btn cat-form__btn--ghost" (click)="cerrarModal()">Cancelar</button>
+          <button
+            type="button"
+            class="cat-form__btn cat-form__btn--primary"
+            [disabled]="guardando()"
+            (click)="guardar()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </footer>
+      </article>
+    </aside>
+  </div>
+}
+
+@if (renovando(); as renov) {
+  <div class="equipo__overlay" (click)="cerrarRenovacion()"></div>
+  <div class="equipo__modal" role="dialog" aria-modal="true">
+    <h2>Renovar equipo</h2>
+
+    <p class="equipo__renovar-intro">
+      Vas a pedir un equipo que reemplace
+      <strong>{{ renov.articulo_nombre }}</strong>
+      (<code>{{ renov.articulo_codigo }}</code>)
+      @if (renov.asignacion?.persona_nombre) {
+        de <strong>{{ renov.asignacion?.persona_nombre }}</strong>
+      } @else {
+        que tienes tú
+      }.
+      Bodega tiene que evaluarlo, igual que cualquier solicitud.
+    </p>
+
+    <label>
+      <span>Equipo de reemplazo</span>
+      @if (cargandoDisponibles()) {
+        <select disabled><option>Cargando disponibles…</option></select>
+      } @else if (articulosDisponibles().length === 0) {
+        <select disabled><option>No hay equipos disponibles en tu agencia</option></select>
+      } @else {
+        <select [(ngModel)]="formRenovacion.articuloUuid">
+          <option value="">Elige un equipo…</option>
+          @for (art of articulosDisponibles(); track art.uuid) {
+            <option [value]="art.uuid">{{ art.codigo }} · {{ art.nombre }}</option>
+          }
+        </select>
+      }
+    </label>
+
+    <label>
+      <span>¿Qué pasa con {{ renov.articulo_codigo }}?</span>
+      <select [(ngModel)]="formRenovacion.destino">
+        <option value="devolver">Vuelve a bodega</option>
+        <option value="reasignar">Se lo queda otro integrante</option>
+      </select>
+    </label>
+
+    @if (formRenovacion.destino === 'reasignar') {
+      <label>
+        <span>¿Quién se lo queda?</span>
+        <select [(ngModel)]="formRenovacion.receptoraUuid">
+          <option value="">Elige un integrante…</option>
+          @for (p of candidatosReasignacion(); track p.uuid) {
+            <option [value]="p.uuid">{{ p.nombre }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    @if (esRenovacionPermanente()) {
+      <p class="equipo__renovar-nota">
+        El equipo actual está en <strong>asignación permanente</strong>, así que
+        su reemplazo también lo será. No lleva fecha de devolución.
+      </p>
+    } @else {
+      <label>
+        <span>¿Hasta cuándo necesitas el equipo nuevo?</span>
+        <input type="date" [(ngModel)]="formRenovacion.fechaNecesaria" />
+      </label>
+    }
+
+    @if (errorRenovacion()) {
+      <p class="equipo__error">{{ errorRenovacion() }}</p>
+    }
+
+    <div class="equipo__modal-acciones">
+      <button type="button" (click)="cerrarRenovacion()">Cancelar</button>
+      <button
+        type="button"
+        class="equipo__btn"
+        [disabled]="enviandoRenovacion()"
+        (click)="enviarRenovacion()"
+      >
+        {{ enviandoRenovacion() ? 'Enviando…' : 'Pedir renovación' }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (desvinculando(); as saliente) {
+  <div class="equipo__overlay" (click)="cerrarDesvinculacion()"></div>
+  <div class="equipo__modal" role="dialog" aria-modal="true">
+    <h2>Desvincular a {{ saliente.nombre }}</h2>
+
+    <p class="equipo__renovar-intro">
+      Su ficha queda de baja, con todo su historial. Antes hay que decidir qué
+      pasa con los <strong>{{ saliente.asignaciones_activas }} equipo(s)</strong>
+      que tiene.
+    </p>
+
+    @if (cargandoAsignaciones() === saliente.uuid) {
+      <p class="equipo__detalle-estado">Cargando sus equipos…</p>
+    } @else if (asignacionesDe(saliente.uuid).length > 0) {
+      <ul class="equipo__desv-lista">
+        @for (a of asignacionesDe(saliente.uuid); track a.uuid) {
+          <li>
+            <code>{{ a.articulo_codigo }}</code>
+            {{ a.articulo_nombre }}
+            @if (a.es_accesorio_kit) { <small>accesorio de kit</small> }
+          </li>
+        }
+      </ul>
+    }
+
+    <label>
+      <span>¿Qué hacemos con sus equipos?</span>
+      <select [(ngModel)]="formDesvinculacion.destino">
+        <option value="devolver">Devolverlos a bodega</option>
+        <option value="reasignar">Pasárselos a otro integrante</option>
+      </select>
+    </label>
+
+    @if (formDesvinculacion.destino === 'reasignar') {
+      <label>
+        <span>¿Quién los recibe?</span>
+        <select [(ngModel)]="formDesvinculacion.receptoraUuid">
+          <option value="">Elige un integrante…</option>
+          @for (p of candidatosDesvinculacion(); track p.uuid) {
+            <option [value]="p.uuid">{{ p.nombre }}</option>
+          }
+        </select>
+      </label>
+      <p class="equipo__renovar-nota">
+        Los artículos no vuelven a bodega: siguen en tu equipo y pasan
+        directamente a esa persona.
+      </p>
+    } @else {
+      <p class="equipo__renovar-nota equipo__renovar-nota--dev">
+        Los equipos quedan en devolución. Tendrás que llevarlos a bodega para
+        que confirmen la recepción.
+      </p>
+    }
+
+    @if (errorDesvinculacion()) {
+      <p class="equipo__error">{{ errorDesvinculacion() }}</p>
+    }
+
+    <div class="equipo__modal-acciones">
+      <button type="button" (click)="cerrarDesvinculacion()">Cancelar</button>
+      <button
+        type="button"
+        class="equipo__btn"
+        [disabled]="enviandoDesvinculacion()"
+        (click)="confirmarDesvinculacion()"
+      >
+        {{ enviandoDesvinculacion() ? 'Desvinculando…' : 'Desvincular' }}
+      </button>
+    </div>
+  </div>
+}
+
+<!--
+  Ficha de un equipo. Una sola plantilla para los dos orígenes: los que
+  tiene un integrante (con custodia, se pueden renovar) y los que tiene el
+  propio líder (sin custodia). Dos copias del mismo HTML acabarían
+  divergiendo en cuanto alguien tocara una y olvidara la otra.
+-->
+<ng-template #fichaEquipo let-a let-delLider="delLider">
+                    <article class="equipo__articulo">
+                      <header class="equipo__articulo-head">
+                        <div class="equipo__articulo-id">
+                          <code>{{ a.articulo_codigo }}</code>
+                          <strong>{{ a.articulo_nombre }}</strong>
+                        </div>
+                        <div class="equipo__articulo-chips">
+                          @if (a.articulo_estado) {
+                            <span
+                              class="equipo__chip"
+                              [style.background]="a.articulo_estado_color || null"
+                              [style.color]="a.articulo_estado_texto_color || null"
+                            >{{ a.articulo_estado }}</span>
+                          }
+                          <span
+                            class="equipo__chip equipo__chip--modalidad"
+                            [class.equipo__chip--perm]="esPermanente(a)"
+                          >{{ etiquetaModalidad(a) }}</span>
+                        </div>
+                      </header>
+
+                      @if (datosArticulo(a).length > 0) {
+                        <dl class="equipo__ficha">
+                          @for (d of datosArticulo(a); track d.label) {
+                            <div>
+                              <dt>{{ d.label }}</dt>
+                              <dd>{{ d.value }}</dd>
+                            </div>
+                          }
+                        </dl>
+                      }
+
+                      @if (especificaciones(a).length > 0) {
+                        <div class="equipo__specs">
+                          <span class="equipo__specs-titulo">Especificaciones</span>
+                          <dl class="equipo__ficha">
+                            @for (e of especificaciones(a); track e.label) {
+                              <div>
+                                <dt>{{ e.label }}</dt>
+                                <dd>{{ e.value }}</dd>
+                              </div>
+                            }
+                          </dl>
+                        </div>
+                      }
+
+                      <footer class="equipo__articulo-foot">
+                        @if (a.traspaso_pendiente_a) {
+                          <span class="equipo__chip equipo__chip--espera">
+                            Esperando que bodega autorice el traspaso a
+                            {{ a.traspaso_pendiente_a }}
+                          </span>
+                        } @else if (a.estado_linea === 'devolucion_solicitada') {
+                          <span class="equipo__chip equipo__chip--espera">
+                            Devolución pedida ·
+                            @if (a.venia_de) { venía de {{ a.venia_de }} · }
+                            llévalo a bodega para que confirmen
+                          </span>
+                        }
+                        @if (!delLider && !a.es_accesorio_kit && !a.traspaso_pendiente_a
+                             && a.estado_linea !== 'devolucion_solicitada') {
+                          <button
+                            type="button"
+                            class="equipo__renovar"
+                            (click)="abrirRenovacion(a)"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M20 11A8 8 0 1 0 18 16.5M20 5v6h-6" />
+                            </svg>
+                            Renovar
+                          </button>
+                        } @else if (!delLider && a.es_accesorio_kit) {
+                          <span class="equipo__kit-nota">
+                            Se renueva junto con el equipo principal
+                          </span>
+                        }
+                        @if (a.solicitud_referencia) {
+                          <span>Solicitud <code>{{ a.solicitud_referencia }}</code></span>
+                        }
+                        @if (a.fecha_entrega) {
+                          <span>Entregado el {{ a.fecha_entrega | date: 'mediumDate' }}</span>
+                        }
+                        @if (vigenciaArticulo(a); as vigencia) {
+                          <span>Devolución prevista: {{ vigencia | date: 'mediumDate' }}</span>
+                        } @else if (esPermanente(a)) {
+                          <span>Sin plazo de devolución</span>
+                        }
+                      </footer>
+                    </article>
+</ng-template>

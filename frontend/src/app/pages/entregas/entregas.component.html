@@ -1,0 +1,1523 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Navegación de movimientos">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'dashboard'"
+          (click)="setVistaPanel('dashboard')"
+          aria-label="Panel de movimientos"
+          title="Movimientos"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M7 17l5-5 5 5M7 7l5 5 5-5" />
+          </svg>
+          <span>Movimientos</span>
+        </button>
+        <button
+          type="button"
+          class="inv-rail__btn mov-rail__btn--solicitudes"
+          [class.inv-rail__btn--active]="vistaPanel() === 'solicitudes'"
+          [class.mov-rail__btn--has-badge]="totalPendientes() > 0"
+          (click)="setVistaPanel('solicitudes')"
+          aria-label="Solicitudes recibidas"
+          [attr.title]="totalPendientes() > 0 ? 'Solicitudes (' + totalPendientes() + ' pendientes)' : 'Solicitudes'"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-6l-2 3h-4l-2-3H2" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z" />
+          </svg>
+          @if (totalPendientes() > 0) {
+            <span class="mov-rail__badge" aria-hidden="true">{{ totalPendientes() }}</span>
+          }
+          <span class="mov-rail__label">Solicitudes</span>
+        </button>
+      </div>
+
+      <span class="inv-rail__divider" aria-hidden="true"></span>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (ag of railAgenciasApi(); track ag.uuid) {
+          <button
+            type="button"
+            class="inv-rail__btn inv-rail__btn--logo"
+            [class.inv-rail__btn--active]="railAgenciaActiva(ag.uuid)"
+            (click)="abrirArchivoAgencia(ag.uuid)"
+            [attr.aria-label]="'Archivo ' + ag.label"
+            [title]="'Archivo completo · ' + ag.label"
+          >
+            @if (ag.hasLogo) {
+              <img class="inv-rail__logo" [src]="ag.logo" [alt]="ag.label" width="28" height="28" />
+            } @else {
+              <span class="inv-rail__avatar" [attr.data-tint]="ag.tint" aria-hidden="true">{{ ag.short }}</span>
+            }
+            <span>{{ ag.shortLabel }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <a
+            routerLink="/admin/configuracion"
+            [queryParams]="{ grupo: 'dashboard' }"
+            class="inv-rail__btn"
+            aria-label="Configuración"
+            title="Configuración"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /></svg>
+            <span>Config</span>
+          </a>
+          <button type="button" class="inv-rail__btn" (click)="cerrarSesion()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <header class="inv-toolbar">
+      <div class="inv-toolbar__search" [class.is-open]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3-3" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Buscar equipo, código o responsable..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="onBusquedaInput($event)"
+          (focus)="onBusquedaFocus()"
+          autocomplete="off"
+          role="combobox"
+          [attr.aria-expanded]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0"
+          aria-autocomplete="list"
+          aria-controls="mov-search-suggest"
+        />
+        @if (sugerenciasAbiertas() && sugerenciasBusqueda().length > 0) {
+          <ul class="inv-toolbar__suggest" id="mov-search-suggest" role="listbox">
+            @for (s of sugerenciasBusqueda(); track s.id) {
+              <li role="option">
+                <button
+                  type="button"
+                  class="inv-toolbar__suggest-item"
+                  (mousedown)="$event.preventDefault(); seleccionarSugerencia(s)"
+                >
+                  <span class="inv-toolbar__suggest-tipo inv-toolbar__suggest-tipo--{{ s.tipo }}">
+                    {{ labelTipoSugerencia(s.tipo) }}
+                  </span>
+                  <span class="inv-toolbar__suggest-text">
+                    <strong>{{ s.titulo }}</strong>
+                    <span>{{ s.subtitulo }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (sugerenciasAbiertas() && busqueda().trim().length > 0) {
+          <div class="inv-toolbar__suggest inv-toolbar__suggest--empty" role="status">
+            Sin coincidencias
+          </div>
+        }
+      </div>
+
+      @if (vistaPanel() === 'solicitudes') {
+        <label class="mov-toolbar__filter">
+          <span>Estado</span>
+          <app-ui-select
+            variant="embed"
+            [options]="filtroSolicitudEstadoOptions"
+            [ngModel]="filtroSolicitudEstado()"
+            (ngModelChange)="setFiltroSolicitudEstado($event)"
+            ariaLabel="Filtrar por estado"
+          />
+        </label>
+      } @else if (vistaPanel() === 'agencia') {
+        <label class="mov-toolbar__filter">
+          <span>Ciclo</span>
+          <app-ui-select
+            variant="embed"
+            [options]="archivoCicloOptions"
+            [ngModel]="archivoCiclo()"
+            (ngModelChange)="setArchivoCiclo($event)"
+            ariaLabel="Filtrar por ciclo"
+          />
+        </label>
+      }
+    </header>
+
+    @if (vistaPanel() === 'dashboard') {
+      <div class="inv-mosaic">
+        <div class="inv-mosaic__left">
+          <article class="inv-glass inv-glass--chart" [class.is-loading]="resumenCargando()">
+            <div class="inv-glass__head">
+              <div>
+                <span class="inv-glass__eyebrow">Entregas activas</span>
+                <button
+                  type="button"
+                  class="inv-glass__amount-btn"
+                  (click)="alClickearResumen('activas')"
+                  (mouseenter)="setChartHover('activas')"
+                  (mouseleave)="clearChartHover()"
+                >
+                  @let parts = totalAmountParts(statsAgencia().activas);
+                  <strong class="inv-glass__amount">
+                    @if (parts.prefix) { {{ parts.prefix }} }
+                    <span class="inv-glass__amount-accent">{{ parts.accent }}</span>
+                  </strong>
+                </button>
+                <span class="inv-glass__chip-up">{{ statsAgencia().porVencer }} por vencer</span>
+              </div>
+              <div class="inv-glass__filters" role="tablist">
+                @for (p of [
+                  { id: '1year', label: '1 año' },
+                  { id: '6month', label: '6 meses' },
+                  { id: '3month', label: '3 meses' },
+                  { id: '1month', label: '1 mes' }
+                ]; track p.id) {
+                  <button
+                    type="button"
+                    [class.is-active]="chartPeriod() === p.id"
+                    (click)="setChartPeriod($any(p.id))"
+                  >
+                    {{ p.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="inv-estadisticas mov-estadisticas" role="tablist" aria-label="Estadísticas de movimientos">
+              <button
+                type="button"
+                role="tab"
+                class="inv-estadistica inv-estadistica--activas"
+                [class.is-active]="resumenActivo() === 'activas'"
+                (click)="alClickearResumen('activas')"
+                (mouseenter)="setChartHover('activas')"
+                (mouseleave)="clearChartHover()"
+              >
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Activas</span>
+                <strong class="inv-estadistica__value">{{ statsAgencia().activas }}</strong>
+                <span class="inv-estadistica__pct">100%</span>
+              </button>
+              @for (e of estadisticasMovimiento(); track e.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="inv-estadistica inv-estadistica--{{ e.id }}"
+                  [class.is-active]="resumenActivo() === e.id"
+                  [attr.aria-selected]="resumenActivo() === e.id"
+                  (click)="alClickearResumen(e.id)"
+                  (mouseenter)="setChartHover(e.id)"
+                  (mouseleave)="clearChartHover()"
+                >
+                  <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                  <span class="inv-estadistica__label">{{ e.label }}</span>
+                  <strong class="inv-estadistica__value">{{ e.value }}</strong>
+                  <span class="inv-estadistica__pct">{{ e.pct }}%</span>
+                </button>
+              }
+            </div>
+
+            @let vp = chartViewport();
+            <div class="inv-glass__chart-wrap" (mouseleave)="clearChartHover()">
+              <svg [attr.viewBox]="'0 0 ' + vp.w + ' ' + vp.h" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="movArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4f8bff" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#4f8bff" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                @for (series of chartSeries(); track series.id) {
+                  @if (series.showArea) {
+                    <polygon class="inv-chart-series__area" [attr.points]="series.area" fill="url(#movArea)" />
+                  }
+                }
+                @for (series of chartLayers(); track series.id) {
+                  <g
+                    class="inv-chart-series inv-chart-series--{{ series.id }}"
+                    [class.is-hovered]="chartHover() === series.id"
+                    (mouseenter)="setChartHover(series.id)"
+                  >
+                    <polyline class="inv-chart-series__hit" [attr.points]="series.line" />
+                    <polyline
+                      class="inv-chart-series__line"
+                      [attr.points]="series.line"
+                      [attr.stroke]="series.color"
+                      [attr.stroke-width]="series.strokeWidth"
+                    />
+                  </g>
+                }
+              </svg>
+              <div class="inv-chart-dots" aria-hidden="true">
+                @for (series of chartSeries(); track series.id) {
+                  <span
+                    class="inv-chart-dot inv-chart-dot--{{ series.id }}"
+                    [class.is-hovered]="chartHover() === series.id"
+                    [style.left.%]="chartTooltipLeftPct(series)"
+                    [style.top.%]="chartDotTopPct(series)"
+                  ></span>
+                }
+              </div>
+              @if (chartHoveredSeries(); as series) {
+                <div
+                  class="inv-glass__tooltip inv-glass__tooltip--{{ series.id }} inv-glass__tooltip--side-{{ chartTooltipSide(series) }}"
+                  [style.left.%]="chartTooltipLeftPct(series)"
+                  [style.top.%]="chartTooltipTopPct(series)"
+                >
+                  <span><strong>{{ series.value }}</strong> {{ series.label.toLowerCase() }}</span>
+                  <strong>{{ series.hint }}</strong>
+                </div>
+              }
+            </div>
+          </article>
+
+          <div class="inv-mosaic__bottom">
+            <article
+              #movimientosRecientesCard
+              class="inv-glass mov-recientes-panel"
+              [class.is-expanded]="detalleMovimientosAbierto()"
+              [class.is-loading]="movimientosRecientesCargando()"
+            >
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Movimientos recientes</span>
+                  <p class="inv-bars-head__summary">
+                    @if (movimientosRecientesCargando()) {
+                      Cargando actividad…
+                    } @else {
+                      <strong>{{ resumenMovimientosRecientes().total }}</strong> recientes
+                      @if (resumenMovimientosRecientes().total > 0) {
+                        · último {{ resumenMovimientosRecientes().ultimo }}
+                      } @else {
+                        · sin actividad
+                      }
+                    }
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="inv-bars-head__plus"
+                  [class.is-open]="detalleMovimientosAbierto()"
+                  (click)="toggleDetalleMovimientos()"
+                  [attr.aria-expanded]="detalleMovimientosAbierto()"
+                  aria-label="Expandir movimientos recientes"
+                >
+                  +
+                </button>
+              </div>
+
+              <!-- Peek siempre montado: colapsa con grid (sin @if que corte el efecto). -->
+              <div
+                class="mov-recientes-peek-wrap"
+                [class.is-collapsed]="detalleMovimientosAbierto()"
+                aria-hidden="true"
+              >
+                <div class="mov-recientes-peek-wrap__inner">
+                  <div class="mov-recientes-peek">
+                    @if (movimientosRecientesCargando()) {
+                      <div class="mov-recientes-peek__skeleton" aria-hidden="true"></div>
+                      <div class="mov-recientes-peek__skeleton" aria-hidden="true"></div>
+                      <div class="mov-recientes-peek__skeleton" aria-hidden="true"></div>
+                    } @else if (movimientosPeek().length === 0) {
+                      <p class="mov-recientes-peek__empty">Aún no hay movimientos en esta agencia.</p>
+                    } @else {
+                      @for (m of movimientosPeek(); track m.id) {
+                        <div class="mov-recientes-peek__row">
+                          <span class="mov-recientes__icon mov-recientes__icon--{{ m.icono }} mov-recientes__icon--sm">
+                            @switch (m.icono) {
+                              @case ('entrega') {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 3v12M7 10l5 5 5-5" /></svg>
+                              }
+                              @case ('devolucion') {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M5 13l4 4L19 7" /></svg>
+                              }
+                              @default {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="12" rx="2" /></svg>
+                              }
+                            }
+                          </span>
+                          <div class="mov-recientes-peek__text">
+                            <strong>{{ m.articuloNumeroSerie }}</strong>
+                            <span>{{ m.usuarioNombre }} · {{ m.tiempo }}</span>
+                          </div>
+                          <span
+                            class="mov-recientes__badge mov-recientes__badge--sm"
+                            [class.mov-recientes__badge--pos]="m.positivo"
+                            [class.mov-recientes__badge--warn]="m.estadoNombre === 'pendiente' || m.estadoNombre === 'devolucion_solicitada'"
+                          >{{ m.monto }}</span>
+                        </div>
+                      }
+                      @if (movimientosRecientes().length > movimientosPeek().length) {
+                        <p class="mov-recientes-peek__more">
+                          +{{ movimientosRecientes().length - movimientosPeek().length }} más — pulsa + para ver todos
+                        </p>
+                      } @else {
+                        <p class="mov-recientes-peek__more">Pulsa + para ver el detalle</p>
+                      }
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <div class="inv-bars-expand mov-recientes-expand" [class.is-open]="detalleMovimientosAbierto()">
+                <div class="mov-recientes-expand__inner">
+                  @if (movimientosRecientesCargando()) {
+                    <p class="mov-recientes__status">Cargando movimientos…</p>
+                  } @else {
+                    <ul class="mov-recientes" tabindex="0">
+                      @for (m of movimientosRecientes(); track m.id) {
+                        <li
+                          class="mov-recientes__item"
+                          [id]="'mov-reciente-item-' + m.id"
+                          [class.is-open]="estaMovimientoExpandido(m.id)"
+                        >
+                          <div class="mov-recientes__row">
+                            <button
+                              type="button"
+                              class="mov-recientes__main"
+                              (click)="toggleMovimientoDetalle(m.id, $event)"
+                              [attr.aria-expanded]="estaMovimientoExpandido(m.id)"
+                              [attr.aria-controls]="'mov-reciente-' + m.id"
+                            >
+                              <span class="mov-recientes__icon mov-recientes__icon--{{ m.icono }}" aria-hidden="true">
+                                @switch (m.icono) {
+                                  @case ('entrega') {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 3v12M7 10l5 5 5-5" /></svg>
+                                  }
+                                  @case ('devolucion') {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M5 13l4 4L19 7" /></svg>
+                                  }
+                                  @default {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="12" rx="2" /></svg>
+                                  }
+                                }
+                              </span>
+                              <div class="mov-recientes__body">
+                                <strong class="mov-recientes__title">
+                                  <span class="mov-recientes__code">{{ m.articuloNumeroSerie }}</span>
+                                  <span class="mov-recientes__name">{{ m.articuloNombre }}</span>
+                                </strong>
+                                <span class="mov-recientes__meta">{{ m.usuarioNombre }} · {{ m.tiempo }}</span>
+                              </div>
+                              <span
+                                class="mov-recientes__badge"
+                                [class.mov-recientes__badge--pos]="m.positivo"
+                                [class.mov-recientes__badge--warn]="m.estadoNombre === 'pendiente' || m.estadoNombre === 'devolucion_solicitada'"
+                              >{{ m.monto }}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="mov-recientes__chevron"
+                              (click)="toggleMovimientoDetalle(m.id, $event)"
+                              [attr.aria-expanded]="estaMovimientoExpandido(m.id)"
+                              [attr.aria-controls]="'mov-reciente-' + m.id"
+                              [attr.aria-label]="(estaMovimientoExpandido(m.id) ? 'Ocultar' : 'Mostrar') + ' detalle'"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                              </svg>
+                            </button>
+                          </div>
+
+                          <div
+                            class="mov-recientes__drawer"
+                            [class.is-open]="estaMovimientoExpandido(m.id)"
+                            [id]="'mov-reciente-' + m.id"
+                            role="region"
+                            [attr.aria-label]="'Detalle de ' + m.referencia"
+                            [attr.aria-hidden]="!estaMovimientoExpandido(m.id)"
+                          >
+                            <div class="mov-recientes__drawer-inner">
+                              <p class="mov-recientes__hint">{{ detalleMovimiento(m) }}</p>
+                              <dl class="mov-recientes__dl">
+                                <div>
+                                  <dt>Referencia</dt>
+                                  <dd><code>{{ m.referencia }}</code></dd>
+                                </div>
+                                <div>
+                                  <dt>Estado</dt>
+                                  <dd>{{ labelEstadoMovimiento(m.estadoNombre) }}</dd>
+                                </div>
+                                <div>
+                                  <dt>Solicitante</dt>
+                                  <dd>{{ m.usuarioNombre }}</dd>
+                                </div>
+                                <div>
+                                  <dt>{{ m.fechaLabel }}</dt>
+                                  <dd>{{ fechaMovimientoCorta(m.fechaDetalle) }}</dd>
+                                </div>
+                              </dl>
+                              <div class="mov-recientes__actions">
+                                <button
+                                  type="button"
+                                  class="mov-recientes__link"
+                                  (click)="irAMovimientoReciente(m, $event)"
+                                >
+                                  Ver en solicitudes
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </li>
+                      } @empty {
+                        <li class="mov-recientes__empty">Sin movimientos recientes en esta agencia.</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </div>
+            </article>
+
+            <article
+              #entregasAgenciaCard
+              class="inv-glass inv-glass--bars mov-entregas-agencia"
+              [class.is-expanded]="detalleAgenciasAbierto()"
+            >
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Entregas por agencia</span>
+                  <p class="inv-bars-head__summary">
+                    <strong>{{ resumenAgencias().total }}</strong> activas ·
+                    <strong>{{ resumenAgencias().porVencer }}</strong> por vencer ·
+                    <strong>{{ resumenAgencias().vencidas }}</strong> vencidas
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="inv-bars-head__plus"
+                  [class.is-open]="detalleAgenciasAbierto()"
+                  (click)="toggleDetalleAgencias()"
+                  [attr.aria-expanded]="detalleAgenciasAbierto()"
+                  aria-label="Expandir detalle por agencia"
+                >
+                  +
+                </button>
+              </div>
+              <div class="inv-bars">
+                @for (ag of porAgencia(); track ag.id) {
+                  <div class="inv-bars__col">
+                    <span class="inv-bars__count" [class.inv-bars__count--hi]="ag.highlight">{{ ag.count }}</span>
+                    <div class="inv-bars__bar" [class.inv-bars__bar--hi]="ag.highlight" [style.height.%]="ag.pct"></div>
+                    <span class="inv-bars__month">{{ ag.label }}</span>
+                  </div>
+                }
+              </div>
+              <div class="inv-bars-expand mov-bars-expand" [class.is-open]="detalleAgenciasAbierto()">
+                <div class="mov-bars-expand__inner">
+                  <ul class="inv-bars-detail">
+                    @for (ag of porAgencia(); track ag.id) {
+                      <li class="inv-bars-detail__row">
+                        <span class="inv-bars-detail__name">{{ ag.label }}</span>
+                        <span class="inv-bars-detail__total">{{ ag.count }}</span>
+                        @if (ag.porVencer > 0) {
+                          <span class="inv-bars-detail__plus">{{ ag.porVencer }} por vencer</span>
+                        } @else {
+                          <span class="inv-bars-detail__plus inv-bars-detail__plus--muted">Al día</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="inv-mosaic__right">
+          <section class="inv-glass inv-glass--cards" [class.is-loading]="resumenCargando()">
+            <div class="inv-wallet-head">
+              <h2>Resumen</h2>
+              <span class="inv-wallet-hint">{{ resumenCargando() ? 'Cargando…' : 'Toca una tarjeta' }}</span>
+            </div>
+            <div
+              class="inv-wallet inv-wallet--movimientos"
+              [class.inv-wallet--drawer-open]="resumenDrawerAbierto()"
+              [attr.data-expanded-card]="resumenDrawerAbierto() ? resumenActivo() : null"
+            >
+              @for (card of resumenCards(); track card.id) {
+                <div
+                  class="inv-wallet__layer"
+                  [attr.data-stack]="stackIndex(card.id)"
+                  [class.is-expanded]="resumenDrawerVisible(card.id)"
+                >
+                  <button
+                    type="button"
+                    class="inv-wallet__card inv-wallet__card--{{ card.id }}"
+                    [attr.data-stack]="stackIndex(card.id)"
+                    [class.is-expanded]="resumenDrawerVisible(card.id)"
+                    (click)="alClickearResumen(card.id)"
+                  >
+                    <div class="inv-wallet__face-block">
+                      <div class="inv-wallet__card-top">
+                        <span>{{ card.label }}</span>
+                        @if (stackIndex(card.id) === 0 && card.pct !== null) {
+                          <div class="inv-wallet__top-end">
+                            <span class="inv-wallet__pct">{{ card.pct }}%</span>
+                          </div>
+                        }
+                      </div>
+                      <strong>{{ card.value }}</strong>
+                      <span class="inv-wallet__sub">{{ card.sub }}</span>
+                    </div>
+
+                    @if (stackIndex(card.id) === 0) {
+                      <div
+                        class="inv-wallet__drawer"
+                        [class.is-open]="resumenDrawerVisible(card.id)"
+                        [id]="'mov-resumen-drawer-' + card.id"
+                      >
+                        <div class="inv-wallet__drawer-inner" (click)="$event.stopPropagation()">
+                          <p class="inv-wallet__drawer-text">{{ card.detalle }}</p>
+                          <ul class="inv-wallet__metrics">
+                            @for (m of metricasResumen(card.id); track m.label) {
+                              <li>
+                                <span>{{ m.label }}</span>
+                                <strong>{{ m.value }}</strong>
+                              </li>
+                            }
+                          </ul>
+                          <p class="inv-wallet__drawer-agency">{{ labelAmbitoResumen() }}</p>
+                        </div>
+                      </div>
+                    }
+                  </button>
+
+                  @if (stackIndex(card.id) === 0) {
+                    <button
+                      type="button"
+                      class="inv-wallet__chevron-btn"
+                      (click)="toggleResumenDrawer($event, card.id)"
+                      [attr.aria-expanded]="resumenDrawerVisible(card.id)"
+                      [attr.aria-controls]="'mov-resumen-drawer-' + card.id"
+                      [attr.aria-label]="(resumenDrawerVisible(card.id) ? 'Ocultar' : 'Mostrar') + ' detalle de ' + card.label"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          <section class="inv-glass inv-glass--tx" [class.is-loading]="colaCargando()">
+            <div class="mov-flujo-head">
+              <h2>Flujo de solicitudes</h2>
+              @if (colaCargando()) {
+                <span class="mov-flujo-hint">Cargando…</span>
+              } @else if (colaDesdeApi()) {
+                <span class="mov-flujo-hint">Líneas de la agencia</span>
+              }
+            </div>
+            <ul class="inv-tx mov-flujo">
+              @for (item of flujoActivo(); track item.key) {
+                <li class="inv-tx__item mov-flujo__item">
+                  <span class="mov-flujo__dot" [style.background]="item.color"></span>
+                  <div class="inv-tx__body">
+                    <strong>{{ item.label }}</strong>
+                    <span>{{ item.count }} {{ item.count === 1 ? 'línea' : 'líneas' }}</span>
+                  </div>
+                  <strong class="mov-flujo__count">{{ item.count }}</strong>
+                </li>
+              }
+            </ul>
+          </section>
+        </aside>
+      </div>
+    } @else if (vistaPanel() === 'solicitudes') {
+      <div class="mov-solicitudes">
+        <header class="inv-glass mov-sol-head">
+          <div class="mov-sol-head__main">
+            <div class="mov-sol-head__title">
+              <span class="mov-sol-head__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-6l-2 3h-4l-2-3H2" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z" />
+                </svg>
+              </span>
+              <div class="mov-sol-head__copy">
+                <h1>Solicitudes recibidas</h1>
+                <p>Bandeja de entrada por agencia — revisa, aprueba y genera el documento de gestión.</p>
+              </div>
+            </div>
+
+            <div class="mov-sol-head__stats" aria-label="Resumen de solicitudes">
+              <div class="mov-sol-stat">
+                <span class="mov-sol-stat__label">Total</span>
+                <strong>{{ statsSolicitudes().total }}</strong>
+              </div>
+              <div class="mov-sol-stat mov-sol-stat--warn">
+                <span class="mov-sol-stat__label">Pendientes</span>
+                <strong>{{ statsSolicitudes().pendientes }}</strong>
+              </div>
+              <div class="mov-sol-stat mov-sol-stat--ok">
+                <span class="mov-sol-stat__label">Aprobadas</span>
+                <strong>{{ statsSolicitudes().aprobadas }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="mov-sol-head__doc"
+            [disabled]="descargandoPdf()"
+            (click)="descargarDocumentoSolicitudes()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path stroke-linecap="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+              <path stroke-linecap="round" d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" />
+            </svg>
+            {{ descargandoPdf('reporte') || (filtroSolicitudAgencia() !== 'todas' && descargandoPdf('reporte:' + filtroSolicitudAgencia())) ? 'Generando…' : 'Generar documento' }}
+          </button>
+        </header>
+
+        <div class="mov-sol-layout">
+          <div class="mov-sol-main">
+            <section class="inv-glass mov-sol-filters">
+              <span class="mov-sol-filters__label">Agencia</span>
+              <div class="mov-sol-filters__tabs" role="tablist" aria-label="Filtrar por agencia">
+                <button
+                  type="button"
+                  role="tab"
+                  class="mov-sol-filters__tab"
+                  [class.is-active]="filtroSolicitudAgencia() === 'todas'"
+                  (click)="setFiltroSolicitudAgencia('todas')"
+                >
+                  Todas
+                  @if (totalPendientes() > 0) {
+                    <em class="mov-sol-filters__count">{{ totalPendientes() }}</em>
+                  }
+                </button>
+                @for (ag of solicitudesPorAgenciaResumen(); track ag.uuid) {
+                  <button
+                    type="button"
+                    role="tab"
+                    class="mov-sol-filters__tab"
+                    [class.is-active]="filtroSolicitudAgencia() === ag.uuid"
+                    (click)="setFiltroSolicitudAgencia(ag.uuid)"
+                  >
+                    @if (ag.hasLogo && ag.logo) {
+                      <img [src]="ag.logo" [alt]="" width="16" height="16" />
+                    } @else {
+                      <span class="mov-sol-filters__avatar" [attr.data-tint]="ag.tint" aria-hidden="true">{{ ag.short }}</span>
+                    }
+                    {{ ag.label }}
+                    @if (ag.pendientes > 0) {
+                      <em class="mov-sol-filters__count mov-sol-filters__count--warn">{{ ag.pendientes }}</em>
+                    }
+                  </button>
+                }
+              </div>
+            </section>
+
+            <section class="mov-sol-list">
+              @if (colaError()) {
+                <p class="mov-sol-alert" role="alert">{{ colaError() }}</p>
+              }
+              @if (reasignacionError()) {
+                <p class="mov-sol-alert" role="alert">{{ reasignacionError() }}</p>
+              }
+
+              @for (r of reasignacionesPendientes(); track r.uuid) {
+                <article class="inv-glass mov-sol-card mov-sol-card--traspaso">
+                  <header class="mov-sol-card__head">
+                    <div class="mov-sol-card__ref-block">
+                      <code class="mov-sol-card__ref">{{ r.solicitud_referencia }}</code>
+                      <span class="mov-sol-card__fecha">{{ fechaArchivo(r.fecha_solicitud) }}</span>
+                    </div>
+                    <span class="mov-sol-card__renovacion-chip">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h13M7 8l3-3M7 8l3 3M17 16H4M17 16l-3-3M17 16l-3 3" />
+                      </svg>
+                      Traspaso
+                    </span>
+                  </header>
+
+                  <div class="mov-sol-card__equipo">
+                    @if (r.cuadrilla_nombre) {
+                      <span class="mov-sol-card__agencia">{{ r.cuadrilla_nombre }}</span>
+                    }
+                    <strong>{{ r.articulo_nombre }}</strong>
+                    <code>{{ r.articulo_codigo }}</code>
+                  </div>
+
+                  <div class="mov-sol-card__traspaso-flujo">
+                    <!--
+                      Aqui habia un <small>desvinculado</small> FIJO, y era falso
+                      en la mitad de los casos: un traspaso nace de una
+                      desvinculacion O de una renovacion con reasignacion, y en
+                      el segundo caso quien lo entrega sigue en el equipo tan
+                      activo como siempre.
+                      Quien decide leia que alguien se habia ido cuando no era
+                      cierto. El `motivo` de mas abajo ya dice cual de las dos
+                      es —lo escriben los dos caminos— asi que no se sustituye
+                      por otra etiqueta: se quita la que mentia.
+                    -->
+                    <span class="mov-sol-card__traspaso-persona">
+                      {{ r.persona_origen_nombre }}
+                    </span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                    <span
+                      class="mov-sol-card__traspaso-persona is-destino"
+                      [class.tiene-equipos]="(r.persona_destino_equipos ?? 0) > 0"
+                    >
+                      {{ r.persona_destino_nombre }}
+                      @if (r.persona_destino_cargo) { <small>{{ r.persona_destino_cargo }}</small> }
+                    </span>
+                  </div>
+
+                  <!--
+                    El dato con el que bodega decide: si el destinatario ya tiene
+                    equipo, lo normal es que este vuelva a bodega; si no tiene
+                    nada, el traspaso cubre una necesidad real.
+                  -->
+                  <p
+                    class="mov-sol-card__traspaso-carga"
+                    [class.is-alerta]="(r.persona_destino_equipos ?? 0) > 0"
+                  >
+                    @if ((r.persona_destino_equipos ?? 0) === 0) {
+                      <strong>{{ r.persona_destino_nombre }} no tiene ningún equipo.</strong>
+                      Este traspaso le cubriría la necesidad.
+                    } @else {
+                      <strong>
+                        {{ r.persona_destino_nombre }} ya tiene
+                        {{ r.persona_destino_equipos }} equipo(s).
+                      </strong>
+                      Si no necesita otro, rechaza y el equipo vuelve a bodega.
+                    }
+                  </p>
+
+                  <p class="mov-sol-card__renovacion-texto">
+                    @if (r.motivo) { {{ r.motivo }} }
+                    El equipo está en manos de
+                    <strong>{{ r.lider_nombre }}</strong>
+                    mientras decides.
+                    <br>
+                    <strong>Si autorizas</strong>, pasa al integrante y sigue fuera de bodega.
+                    <strong>Si rechazas</strong>, entra a tu cola de recepción: el líder
+                    tendrá que traerlo.
+                  </p>
+
+                  <footer class="mov-sol-card__foot">
+                    @if (r.es_accesorio_kit) {
+                      <p class="mov-sol-card__kit-hint">
+                        Se resuelve junto con el equipo principal del kit.
+                      </p>
+                    } @else {
+                      <div class="mov-sol-card__actions">
+                        <button
+                          type="button"
+                          class="mov-sol-card__btn mov-sol-card__btn--reject"
+                          [disabled]="reasignacionAccionUuid() === r.uuid"
+                          (click)="rechazarReasignacion(r)"
+                        >
+                          Rechazar
+                        </button>
+                        <button
+                          type="button"
+                          class="mov-sol-card__btn mov-sol-card__btn--approve"
+                          [disabled]="reasignacionAccionUuid() === r.uuid"
+                          (click)="aprobarReasignacion(r)"
+                        >
+                          Autorizar traspaso
+                        </button>
+                      </div>
+                    }
+                  </footer>
+                </article>
+              }
+              @for (fila of solicitudesRecibidasFiltradas(); track fila.solicitud.id) {
+                <article
+                  class="inv-glass mov-sol-card"
+                  [attr.id]="'mov-linea-' + fila.solicitud.id"
+                  [class.mov-sol-card--pendiente]="fila.solicitud.estado === 'pendiente'"
+                  [class.mov-sol-card--aprobada]="fila.solicitud.estado === 'aprobada'"
+                  [class.mov-sol-card--resaltada]="lineaResaltadaId() === fila.solicitud.id"
+                >
+                  <header class="mov-sol-card__head">
+                    <div class="mov-sol-card__ref-block">
+                      <code class="mov-sol-card__ref">{{ referenciaSolicitud(fila.solicitud) }}</code>
+                      <span class="mov-sol-card__fecha">{{ fila.solicitud.fechaSolicitud }}</span>
+                    </div>
+                    <div class="mov-sol-card__head-status">
+                      @if (nombreAsignadoFila(fila); as quien) {
+                        <span class="mov-sol-card__asignado" [title]="'Asignado a ' + quien">{{ quien }}</span>
+                      }
+                      <app-status-badge
+                        [tipo]="tipoBadgeSolicitud(fila.solicitud.estado, fila.diasProrroga ?? 0)"
+                        [label]="labelEstadoSolicitud(fila.solicitud.estado, fila.diasProrroga ?? 0)"
+                      />
+                    </div>
+                  </header>
+
+                  <div class="mov-sol-card__person">
+                    <span class="mov-sol-card__avatar" aria-hidden="true">{{ inicialesPersona(fila.solicitud.solicitante) }}</span>
+                    <div class="mov-sol-card__person-text">
+                      <strong>{{ fila.solicitud.solicitante }}</strong>
+                      <span>{{ fila.solicitud.correo }}</span>
+                    </div>
+                  </div>
+
+                  <div class="mov-sol-card__equipo">
+                    @if (fila.agenciaNombre) {
+                      <span class="mov-sol-card__agencia">{{ fila.agenciaNombre }}</span>
+                    } @else if (fila.agenciaId) {
+                      <span class="mov-sol-card__agencia">{{ labelAgencia(fila.agenciaId) }}</span>
+                    } @else {
+                      <span class="mov-sol-card__agencia">Agencia</span>
+                    }
+                    <strong>{{ tituloArticulo(fila) }}</strong>
+                    @if (fila.equipo && !fila.articuloNombre) {
+                      <code>{{ fila.equipo.codigo }}</code>
+                    }
+                    <span
+                      class="mov-sol-card__modalidad"
+                      [class.mov-sol-card__modalidad--perm]="fila.tipoAsignacion === 'permanente'"
+                    >
+                      {{ fila.tipoAsignacion === 'permanente' ? 'Asignación permanente' : 'Préstamo por tiempo' }}
+                    </span>
+                  </div>
+
+                  @if (fila.esRenovacion) {
+                    <div class="mov-sol-card__renovacion">
+                      <span class="mov-sol-card__renovacion-chip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M20 11A8 8 0 1 0 18 16.5M20 5v6h-6" />
+                        </svg>
+                        Renovación
+                      </span>
+                      <p class="mov-sol-card__renovacion-texto">
+                        Reemplaza
+                        <strong>{{ fila.renuevaArticuloNombre || 'un equipo' }}</strong>
+                        @if (fila.renuevaArticuloCodigo) {
+                          (<code>{{ fila.renuevaArticuloCodigo }}</code>)
+                        }
+                        @if (fila.renuevaPersonaNombre) {
+                          de <strong>{{ fila.renuevaPersonaNombre }}</strong>
+                        }.
+                        @if (fila.destinoEquipoReemplazado === 'reasignar') {
+                          Al entregar, ese equipo pasa a
+                          <strong>{{ fila.reasignarAPersonaNombre || 'otro integrante' }}</strong>
+                          y sigue fuera de bodega.
+                        } @else {
+                          Al entregar, ese equipo queda en devolución: te entrará a la
+                          cola de recepción.
+                        }
+                      </p>
+                    </div>
+                  }
+
+                  @if (
+                    fila.solicitud.fechaEntrega &&
+                    (fechaVigenteDevolucion(fila) || muestraDosFechasDevolucion(fila))
+                  ) {
+                    <div class="mov-sol-card__meta mov-sol-card__meta--plazos">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      @if (muestraDosFechasDevolucion(fila)) {
+                        <span>
+                          Devolución original:
+                          {{ fechaArchivo(fila.fechaDevolucionPrevistaGuardada || fila.solicitud.fechaDevolucionPrevista) }}
+                        </span>
+                        <span>
+                          Devolución vigente:
+                          {{ fechaArchivo(fechaVigenteDevolucion(fila)) }}
+                        </span>
+                      } @else if (fechaVigenteDevolucion(fila)) {
+                        <span>Devolución prevista: {{ fechaArchivo(fechaVigenteDevolucion(fila)) }}</span>
+                      }
+                    </div>
+                  }
+
+                  @if (fila.tipoAsignacion !== 'permanente') {
+                    <div class="mov-sol-card__meta">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      <span>Entrega: {{ fila.solicitud.fechaNecesaria }}</span>
+                    </div>
+                  }
+
+                  <p class="mov-sol-card__motivo">
+                    Motivo:
+                    <strong>{{ fila.solicitud.motivo }}</strong>
+                    <span class="mov-sol-card__sep">—</span>
+                    Depto: {{ fila.solicitud.departamento || 'Sin departamento' }}
+                  </p>
+
+                  @if (fila.solicitud.observaciones) {
+                    <p class="mov-sol-card__notas">
+                      <strong>Notas:</strong> {{ fila.solicitud.observaciones }}
+                    </p>
+                  }
+
+                  @if (fila.motivoExtension; as motivoProrroga) {
+                    @if (motivoProrroga.trim()) {
+                      <p class="mov-sol-card__notas">
+                        <strong>Motivo prórroga:</strong> {{ motivoProrroga.trim() }}
+                        @if (fila.fechaExtensionSolicitada) {
+                          <span class="mov-sol-card__sep">—</span>
+                          hasta {{ fechaArchivo(fila.fechaExtensionSolicitada) }}
+                        }
+                      </p>
+                    }
+                  }
+
+                  @if (fila.motivoDevolucion; as motivoDev) {
+                    @if (motivoDev.trim()) {
+                      <p class="mov-sol-card__notas">
+                        <strong>Motivo devolución:</strong> {{ motivoDev.trim() }}
+                      </p>
+                    }
+                  }
+                  @if (fila.comentariosDevolucion; as comentariosDev) {
+                    @if (comentariosDev.trim()) {
+                      <p class="mov-sol-card__notas">
+                        <strong>Comentarios devolución:</strong> {{ comentariosDev.trim() }}
+                      </p>
+                    }
+                  }
+
+                  @if (urlsEvidenciaDevolucion(fila).length > 0) {
+                    <div class="mov-sol-card__fotos" aria-label="Evidencia fotográfica">
+                      @for (url of urlsEvidenciaDevolucion(fila); track url) {
+                        <a class="mov-sol-card__foto" [href]="url" target="_blank" rel="noopener">
+                          <img [src]="url" alt="Evidencia de devolución" (error)="onEvidenciaError($event)" />
+                        </a>
+                      }
+                    </div>
+                  }
+
+                  <footer class="mov-sol-card__foot">
+                    <button
+                      type="button"
+                      class="mov-sol-card__btn mov-sol-card__btn--ghost"
+                      [disabled]="descargandoPdf()"
+                      (click)="descargarDocumentoSolicitud(fila)"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                        <path stroke-linecap="round" d="M14 2v6h6" />
+                      </svg>
+                      {{ descargandoPdf('solicitud:' + fila.solicitudUuid) ? 'Descargando…' : 'Ver documento' }}
+                    </button>
+
+                    @if (fila.solicitud.estado === 'pendiente') {
+                      @if (fila.esAccesorioKit) {
+                        <p class="mov-sol-card__kit-hint">
+                          Se aprueba o rechaza con el equipo
+                          {{ fila.kitPadreNumeroSerie || 'principal' }}.
+                        </p>
+                      } @else {
+                        <div class="mov-sol-card__actions">
+                          <button
+                            type="button"
+                            class="mov-sol-card__btn mov-sol-card__btn--reject"
+                            [disabled]="accionLineaId() === fila.solicitud.id"
+                            (click)="rechazarSolicitud(fila.solicitud.id)"
+                          >
+                            Rechazar
+                          </button>
+                          <button
+                            type="button"
+                            class="mov-sol-card__btn mov-sol-card__btn--approve"
+                            [disabled]="accionLineaId() === fila.solicitud.id"
+                            (click)="aprobarSolicitud(fila.solicitud.id)"
+                          >
+                            Aprobar
+                          </button>
+                        </div>
+                      }
+                    }
+                    @if (fila.solicitud.estado === 'aprobada' && fila.solicitudUuid) {
+                      <div class="mov-sol-card__actions">
+                        <button
+                          type="button"
+                          class="mov-sol-card__btn mov-sol-card__btn--approve"
+                          [disabled]="accionLineaId() === fila.solicitud.id"
+                          (click)="entregarConFechaDefault(fila.solicitud.id)"
+                        >
+                          Marcar entregada
+                        </button>
+                      </div>
+                    }
+                    @if (fila.solicitud.estado === 'devolucion_solicitada' && fila.solicitudUuid) {
+                      <div class="mov-sol-card__actions">
+                        <button
+                          type="button"
+                          class="mov-sol-card__btn mov-sol-card__btn--reject"
+                          [disabled]="accionLineaId() === fila.solicitud.id"
+                          (click)="rechazarDevolucion(fila.solicitud.id)"
+                        >
+                          No llegó
+                        </button>
+                        <button
+                          type="button"
+                          class="mov-sol-card__btn mov-sol-card__btn--approve"
+                          [disabled]="accionLineaId() === fila.solicitud.id"
+                          (click)="confirmarDevolucion(fila.solicitud.id)"
+                        >
+                          Confirmar recepción
+                        </button>
+                      </div>
+                    }
+                    @if (fila.solicitud.estado === 'extension_solicitada' && fila.solicitudUuid) {
+                      @if (fila.esAccesorioKit) {
+                        <p class="mov-sol-card__kit-hint">
+                          La prórroga se aprueba o rechaza con el equipo
+                          {{ fila.kitPadreNumeroSerie || 'principal' }}.
+                        </p>
+                      } @else {
+                        <div class="mov-sol-card__actions">
+                          <button
+                            type="button"
+                            class="mov-sol-card__btn mov-sol-card__btn--reject"
+                            [disabled]="accionLineaId() === fila.solicitud.id"
+                            (click)="rechazarProrroga(fila.solicitud.id)"
+                          >
+                            Rechazar prórroga
+                          </button>
+                          <button
+                            type="button"
+                            class="mov-sol-card__btn mov-sol-card__btn--approve"
+                            [disabled]="accionLineaId() === fila.solicitud.id"
+                            (click)="confirmarProrroga(fila.solicitud.id)"
+                          >
+                            Aprobar prórroga
+                          </button>
+                        </div>
+                      }
+                    }
+                  </footer>
+                </article>
+              } @empty {
+                <div class="inv-glass mov-sol-empty">
+                  <span class="mov-sol-empty__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-6l-2 3h-4l-2-3H2" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z" />
+                    </svg>
+                  </span>
+                  <h3>Sin solicitudes</h3>
+                  <p>No hay solicitudes con los filtros actuales.</p>
+                </div>
+              }
+            </section>
+          </div>
+
+          <aside class="mov-sol-aside">
+            <section class="inv-glass mov-sol-panel">
+              <h3>Resumen por agencia</h3>
+              <ul class="mov-sol-ag-list">
+                @for (ag of solicitudesPorAgenciaResumen(); track ag.uuid) {
+                  <li class="mov-sol-ag-item" [class.is-active]="filtroSolicitudAgencia() === ag.uuid">
+                    <button
+                      type="button"
+                      class="mov-sol-ag-row"
+                      [class.is-active]="filtroSolicitudAgencia() === ag.uuid"
+                      (click)="setFiltroSolicitudAgencia(ag.uuid)"
+                    >
+                      @if (ag.hasLogo && ag.logo) {
+                        <img class="mov-sol-ag-row__logo" [src]="ag.logo" [alt]="" width="32" height="32" />
+                      } @else {
+                        <span
+                          class="mov-sol-ag-row__avatar"
+                          [attr.data-tint]="ag.tint"
+                          aria-hidden="true"
+                        >{{ ag.short }}</span>
+                      }
+                      <div class="mov-sol-ag-row__text">
+                        <strong>{{ ag.label }}</strong>
+                        <span>
+                          @if (ag.total === 0) {
+                            Sin solicitudes
+                          } @else {
+                            {{ ag.pendientes }} pend. · {{ ag.aprobadas }} aprob.
+                            @if (ag.total > ag.pendientes + ag.aprobadas) {
+                              · {{ ag.total }} total
+                            }
+                          }
+                        </span>
+                      </div>
+                      @if (ag.pendientes > 0) {
+                        <em class="mov-sol-ag-row__badge">{{ ag.pendientes }}</em>
+                      }
+                    </button>
+                    @if (ag.total > 0) {
+                      <button
+                        type="button"
+                        class="mov-sol-ag-doc"
+                        title="Documento {{ ag.label }}"
+                        [attr.aria-label]="'Descargar documento de ' + ag.label"
+                        [disabled]="descargandoPdf()"
+                        (click)="descargarDocumentoAgencia(ag.uuid)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                          <path stroke-linecap="round" d="M12 3v12M7 10l5 5 5-5" />
+                        </svg>
+                      </button>
+                    }
+                  </li>
+                } @empty {
+                  <li class="mov-sol-ag-empty">Sin agencias disponibles.</li>
+                }
+              </ul>
+            </section>
+
+            <section class="inv-glass mov-sol-panel mov-sol-panel--cta">
+              <h3>Documento de gestión</h3>
+              <p>Genera un reporte imprimible con todas las solicitudes del filtro actual para archivo o firma.</p>
+              <button
+                type="button"
+                class="mov-sol-panel__doc"
+                [disabled]="descargandoPdf()"
+                (click)="descargarDocumentoSolicitudes()"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                  <path stroke-linecap="round" d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" />
+                </svg>
+                {{ descargandoPdf('reporte') || (filtroSolicitudAgencia() !== 'todas' && descargandoPdf('reporte:' + filtroSolicitudAgencia())) ? 'Generando…' : 'Descargar reporte' }}
+              </button>
+            </section>
+          </aside>
+        </div>
+      </div>
+    } @else if (vistaPanel() === 'agencia') {
+      <section class="inv-glass mov-archivo" [class.is-loading]="colaCargando()">
+        <header class="mov-archivo__head">
+          <div class="mov-agency-head">
+            @if (agenciaArchivoActiva(); as ag) {
+              <img class="mov-agency-head__logo" [src]="ag.logo" [alt]="ag.label" width="36" height="36" />
+              <div>
+                <h2>Archivo · {{ ag.label }}</h2>
+                <p>
+                  Control completo de solicitudes:
+                  {{ archivoResumen().actuales }} actuales ·
+                  {{ archivoResumen().enCurso }} en curso ·
+                  {{ archivoResumen().cerradas }} cerradas
+                </p>
+              </div>
+            } @else {
+              <div>
+                <h2>Archivo por agencia</h2>
+                <p>Selecciona una agencia en el menú lateral.</p>
+              </div>
+            }
+          </div>
+          <div class="mov-archivo__stats">
+            <div class="mov-sol-stat">
+              <span class="mov-sol-stat__label">Total</span>
+              <strong>{{ archivoResumen().total }}</strong>
+            </div>
+            <div class="mov-sol-stat mov-sol-stat--warn">
+              <span class="mov-sol-stat__label">Actuales</span>
+              <strong>{{ archivoResumen().actuales }}</strong>
+            </div>
+            <div class="mov-sol-stat mov-sol-stat--ok">
+              <span class="mov-sol-stat__label">En curso</span>
+              <strong>{{ archivoResumen().enCurso }}</strong>
+            </div>
+            <div class="mov-sol-stat">
+              <span class="mov-sol-stat__label">Cerradas</span>
+              <strong>{{ archivoResumen().cerradas }}</strong>
+            </div>
+          </div>
+        </header>
+
+        <div class="inv-table-tabs mov-archivo__tabs">
+          @for (c of [
+            { id: 'todas', label: 'Todas' },
+            { id: 'actuales', label: 'Actuales' },
+            { id: 'en_curso', label: 'En curso' },
+            { id: 'cerradas', label: 'Cerradas' }
+          ]; track c.id) {
+            <button
+              type="button"
+              [class.is-active]="archivoCiclo() === c.id"
+              (click)="setArchivoCiclo($any(c.id))"
+            >
+              {{ c.label }}
+            </button>
+          }
+        </div>
+
+        <div class="inv-table-scroll mov-archivo__table-wrap">
+          <table class="inv-table mov-archivo__table">
+            <thead>
+              <tr>
+                <th>Referencia</th>
+                <th>Artículo</th>
+                <th>Solicitante</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of archivoFilasPagina(); track fila.solicitud.id) {
+                <tr [class.is-selected]="archivoDetalleId() === fila.solicitud.id">
+                  <td><code>{{ referenciaSolicitud(fila.solicitud) }}</code></td>
+                  <td>
+                    <strong>{{ tituloArticulo(fila) }}</strong>
+                  </td>
+                  <td>{{ fila.solicitud.solicitante }}</td>
+                  <td>
+                    <app-status-badge
+                      [tipo]="tipoBadgeSolicitud(fila.solicitud.estado, fila.diasProrroga ?? 0)"
+                      [label]="labelEstadoSolicitud(fila.solicitud.estado, fila.diasProrroga ?? 0)"
+                    />
+                  </td>
+                  <td>{{ fechaArchivoHora(fila.solicitud.fechaSolicitud) }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="mov-archivo__ver"
+                      (click)="toggleArchivoDetalle(fila.solicitud.id)"
+                      [attr.aria-expanded]="archivoDetalleId() === fila.solicitud.id"
+                      [attr.aria-controls]="'mov-archivo-drawer'"
+                    >
+                      Ver
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="inv-table-empty">
+                    @if (colaCargando()) {
+                      Cargando registros…
+                    } @else {
+                      Sin registros para «{{ labelCicloArchivo(archivoCiclo()) }}» en esta agencia.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="mov-archivo__pager">
+          <span>
+            {{ archivoFilas().length }} registro{{ archivoFilas().length === 1 ? '' : 's' }}
+            · página {{ archivoPagina() }} / {{ archivoTotalPaginas() }}
+          </span>
+          <div class="mov-archivo__pager-actions">
+            <button
+              type="button"
+              class="mov-archivo__ver"
+              [disabled]="archivoPagina() <= 1"
+              (click)="setArchivoPagina(archivoPagina() - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              class="mov-archivo__ver"
+              [disabled]="archivoPagina() >= archivoTotalPaginas()"
+              (click)="setArchivoPagina(archivoPagina() + 1)"
+            >
+              Siguiente
+            </button>
+          </div>
+        </footer>
+
+      </section>
+    }
+  </div>
+</div>
+
+@if (archivoDrawerMontado()) {
+  @if (archivoDetalleFila(); as det) {
+  <div
+    class="ui-drawer mov-archivo-drawer"
+    [class.is-open]="archivoDrawerAbierto()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mov-archivo-drawer-title"
+    id="mov-archivo-drawer"
+  >
+    <button
+      type="button"
+      class="ui-drawer__backdrop"
+      aria-label="Cerrar detalle"
+      (click)="cerrarArchivoDetalle()"
+    ></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <h3 id="mov-archivo-drawer-title">Detalle de solicitud</h3>
+            <p>{{ referenciaSolicitud(det.solicitud) }} · {{ labelCicloArchivo(cicloDeEstado(det.solicitud.estado)) }}</p>
+          </div>
+          <button
+            type="button"
+            class="ui-drawer__close"
+            aria-label="Cerrar"
+            (click)="cerrarArchivoDetalle()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <div class="mov-archivo-drawer__badge">
+            <app-status-badge
+              [tipo]="tipoBadgeSolicitud(det.solicitud.estado, det.diasProrroga ?? 0)"
+              [label]="labelEstadoSolicitud(det.solicitud.estado, det.diasProrroga ?? 0)"
+            />
+          </div>
+
+          <h4 class="ui-drawer__section">Datos del registro</h4>
+
+          <div class="mov-archivo-drawer__grid">
+            <label class="mov-archivo-field mov-archivo-field--full">
+              <span>Artículo</span>
+              <div class="mov-archivo-field__value">{{ tituloArticulo(det) }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Solicitante</span>
+              <div class="mov-archivo-field__value">{{ det.solicitud.solicitante }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Correo</span>
+              <div class="mov-archivo-field__value">{{ det.solicitud.correo }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Fecha solicitud</span>
+              <div class="mov-archivo-field__value">{{ fechaArchivoHora(det.solicitud.fechaSolicitud) }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Fecha necesaria</span>
+              <div class="mov-archivo-field__value">{{ fechaArchivo(det.solicitud.fechaNecesaria) }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Entrega</span>
+              <div class="mov-archivo-field__value">{{ fechaArchivoHora(det.solicitud.fechaEntrega) }}</div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Devolución original</span>
+              <div class="mov-archivo-field__value">
+                {{ fechaArchivo(det.fechaDevolucionPrevistaGuardada || det.solicitud.fechaDevolucionPrevista) }}
+              </div>
+            </label>
+
+            <label class="mov-archivo-field">
+              <span>Devolución vigente</span>
+              <div class="mov-archivo-field__value">{{ fechaArchivo(fechaVigenteDevolucion(det)) }}</div>
+            </label>
+
+            <label class="mov-archivo-field mov-archivo-field--full">
+              <span>Devolución real</span>
+              <div class="mov-archivo-field__value">{{ fechaArchivoHora(det.solicitud.fechaDevolucionReal) }}</div>
+            </label>
+
+            <label class="mov-archivo-field mov-archivo-field--full">
+              <span>Motivo de la solicitud</span>
+              <div class="mov-archivo-field__value mov-archivo-field__value--multiline">
+                {{ det.solicitud.motivo || '—' }}
+              </div>
+            </label>
+
+            @if (det.motivoExtension; as motivoProrroga) {
+              @if (motivoProrroga.trim()) {
+              <label class="mov-archivo-field mov-archivo-field--full">
+                <span>Motivo de la prórroga</span>
+                <div class="mov-archivo-field__value mov-archivo-field__value--multiline">
+                  {{ motivoProrroga.trim() }}
+                  @if (det.fechaExtensionSolicitada) {
+                    <span class="mov-archivo-field__hint">
+                      Fecha pedida: {{ fechaArchivo(det.fechaExtensionSolicitada) }}
+                    </span>
+                  }
+                </div>
+              </label>
+              }
+            }
+
+            @if (det.motivoDevolucion; as motivoDev) {
+              @if (motivoDev.trim()) {
+                <label class="mov-archivo-field mov-archivo-field--full">
+                  <span>Motivo de la devolución</span>
+                  <div class="mov-archivo-field__value mov-archivo-field__value--multiline">
+                    {{ motivoDev.trim() }}
+                  </div>
+                </label>
+              }
+            }
+            @if (det.comentariosDevolucion; as comentariosDev) {
+              @if (comentariosDev.trim()) {
+                <label class="mov-archivo-field mov-archivo-field--full">
+                  <span>Comentarios de la devolución</span>
+                  <div class="mov-archivo-field__value mov-archivo-field__value--multiline">
+                    {{ comentariosDev.trim() }}
+                  </div>
+                </label>
+              }
+            }
+
+            @if (urlsEvidenciaDevolucion(det).length > 0) {
+              <label class="mov-archivo-field mov-archivo-field--full">
+                <span>Evidencia fotográfica</span>
+                <div class="mov-archivo-fotos">
+                  @for (url of urlsEvidenciaDevolucion(det); track url) {
+                    <a class="mov-archivo-fotos__item" [href]="url" target="_blank" rel="noopener">
+                      <img [src]="url" alt="Evidencia de devolución" (error)="onEvidenciaError($event)" />
+                    </a>
+                  }
+                </div>
+              </label>
+            }
+
+            <label class="mov-archivo-field">
+              <span>Departamento</span>
+              <div class="mov-archivo-field__value">{{ det.solicitud.departamento || '—' }}</div>
+            </label>
+
+            <label class="mov-archivo-field mov-archivo-field--full">
+              <span>Notas adicionales</span>
+              <div class="mov-archivo-field__value mov-archivo-field__value--multiline">
+                {{ det.solicitud.observaciones || '—' }}
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <footer class="ui-drawer__foot">
+          <button
+            type="button"
+            class="mov-archivo-drawer__cta"
+            [disabled]="descargandoPdf()"
+            (click)="descargarDocumentoSolicitud(det)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M8 13h8M8 17h5" />
+            </svg>
+            {{ descargandoPdf('solicitud:' + det.solicitudUuid) ? 'Descargando…' : 'Descargar documento' }}
+          </button>
+        </footer>
+      </article>
+    </aside>
+  </div>
+  }
+}

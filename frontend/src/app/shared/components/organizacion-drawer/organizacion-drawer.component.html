@@ -1,0 +1,225 @@
+@if (drawerVisible) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="organizacion-drawer-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Organización</p>
+            <h2 id="organizacion-drawer-title">
+              @if (esReactivacion) {
+                Reactivar líder
+              } @else if (esEdicion) {
+                Editar equipo
+              } @else if (tipo === 'lider') {
+                Habilitar líder
+              } @else {
+                Nuevo equipo
+              }
+            </h2>
+            <p>
+              @if (esReactivacion) {
+                {{ nombreAReactivar }} vuelve, pero se quedó sin equipos. Dale uno
+                para que pueda trabajar.
+              } @else if (esEdicion) {
+                Cambia el nombre o archívalo. Para cambiarle el líder usa «Traspasar».
+              } @else if (tipo === 'lider') {
+                Habilita a un usuario para recibir artículos de bodega y repartirlos. Nace con su primer equipo.
+              } @else {
+                Un líder puede dirigir varios equipos.
+              }
+            </p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <form class="cat-form" (ngSubmit)="enviar()">
+            @if (!esEdicion && !esReactivacion) {
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Qué quieres crear</span>
+                <app-ui-select
+                  [ngModel]="tipo"
+                  (ngModelChange)="onTipoChange($event)"
+                  name="orgTipo"
+                  [options]="[
+                    { value: 'lider', label: 'Habilitar un líder' },
+                    { value: 'cuadrilla', label: 'Nuevo equipo' }
+                  ]"
+                  ariaLabel="Qué quieres crear"
+                />
+              </label>
+            }
+
+            @if (!esEdicion && tipo === 'lider') {
+              @if (hayCandidatos || esReactivacion) {
+                @if (!esReactivacion) {
+                  <label class="cat-form__field cat-form__field--full">
+                    <span class="cat-form__label">Usuario</span>
+                    <app-ui-select
+                      [(ngModel)]="formLider.usuario_uuid"
+                      name="orgUsuario"
+                      [options]="candidatoOptions"
+                      ariaLabel="Usuario a habilitar como líder"
+                    />
+                  </label>
+                }
+                @if (cuadrillasAsignables.length) {
+                  <label class="cat-form__field cat-form__field--full">
+                    <span class="cat-form__label">Qué equipo va a dirigir</span>
+                    <app-ui-select
+                      [ngModel]="origenCuadrilla"
+                      (ngModelChange)="onOrigenChange($event)"
+                      name="orgOrigen"
+                      [options]="origenOptions"
+                      ariaLabel="Cómo se le asigna el equipo"
+                    />
+                  </label>
+                }
+
+                @if (origenCuadrilla === 'existente' && cuadrillasAsignables.length) {
+                  <label class="cat-form__field cat-form__field--full">
+                    <span class="cat-form__label">Equipo</span>
+                    <app-ui-select
+                      [(ngModel)]="formLider.cuadrilla_uuid"
+                      name="orgCuadrillaExistente"
+                      [options]="cuadrillaOptions"
+                      ariaLabel="Equipo que pasará a dirigir"
+                    />
+                    <span class="cat-form__hint">
+                      Se traslada con su gente. Nadie cambia de equipo: solo cambia quién
+                      lo dirige.
+                    </span>
+                  </label>
+                  @if (avisoDejaSinCuadrilla) {
+                    <p class="cat-form__hint cat-form__field--full" role="status">
+                      {{ avisoDejaSinCuadrilla }}
+                    </p>
+                  }
+                } @else {
+                  <label class="cat-form__field cat-form__field--full">
+                    <span class="cat-form__label">Nombre de su primer equipo</span>
+                    <input
+                      class="cat-form__input"
+                      type="text"
+                      name="orgCuadrillaNombre"
+                      maxlength="120"
+                      placeholder="Ej. Equipo Norte"
+                      [(ngModel)]="formLider.cuadrilla_nombre"
+                    />
+                    @if (!cuadrillasAsignables.length) {
+                      <span class="cat-form__hint">
+                        No hay equipos activos que asignarle, así que se le crea uno.
+                      </span>
+                    }
+                  </label>
+                }
+              } @else {
+                <p class="cat-form__field--full">
+                  No hay usuarios disponibles para habilitar. Crea primero una cuenta con rol
+                  «team leader» en Usuarios y roles.
+                </p>
+              }
+            }
+
+            @if (!esEdicion && tipo === 'cuadrilla') {
+              @if (hayLideresActivos) {
+                <label class="cat-form__field cat-form__field--full">
+                  <span class="cat-form__label">Líder que lo dirige</span>
+                  <app-ui-select
+                    [(ngModel)]="formCuadrilla.lider_uuid"
+                    name="orgLider"
+                    [options]="liderOptions"
+                    ariaLabel="Líder que dirige el equipo"
+                  />
+                </label>
+                <label class="cat-form__field cat-form__field--full">
+                  <span class="cat-form__label">Nombre</span>
+                  <input
+                    class="cat-form__input"
+                    type="text"
+                    name="orgNombre"
+                    maxlength="120"
+                    placeholder="Ej. Equipo Sur"
+                    [(ngModel)]="formCuadrilla.nombre"
+                  />
+                </label>
+              } @else {
+                <p class="cat-form__field--full">
+                  No hay ningún líder activo al que asignárselo. Habilita uno primero.
+                </p>
+              }
+            }
+
+            @if (esEdicion) {
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Nombre</span>
+                <input
+                  class="cat-form__input"
+                  type="text"
+                  name="orgNombreEdit"
+                  maxlength="120"
+                  [(ngModel)]="formCuadrilla.nombre"
+                />
+              </label>
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Estado</span>
+                <app-ui-select
+                  [(ngModel)]="estadoCuadrilla"
+                  name="orgActiva"
+                  [options]="estadoOptions"
+                  ariaLabel="Estado del equipo"
+                />
+              </label>
+              @if (tieneGente) {
+                <p class="cat-form__hint cat-form__field--full">
+                  Tiene {{ cuadrilla?.cantidad_integrantes }} integrante(s), así que no se
+                  puede archivar: archivado significa vacío. Dales de baja o muévelos a
+                  otro equipo primero.
+                </p>
+              }
+            }
+
+            @if (error) {
+              <p class="cat-form__error cat-form__field--full" role="alert">{{ error }}</p>
+            }
+
+            <div class="cat-form__actions cat-form__field--full">
+              <button type="button" class="cat-form__btn cat-form__btn--ghost" (click)="cerrar()" [disabled]="guardando">
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="cat-form__btn cat-form__btn--primary"
+                [disabled]="guardando || sinSalida"
+              >
+                @if (guardando) {
+                  Guardando…
+                } @else if (esEdicion) {
+                  Guardar cambios
+                } @else if (esReactivacion) {
+                  Reactivar líder
+                } @else if (tipo === 'lider') {
+                  Habilitar líder
+                } @else {
+                  Crear equipo
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </aside>
+  </div>
+}

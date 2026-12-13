@@ -1,0 +1,384 @@
+@use "../../shared/styles/inv-dashboard";
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.portal-agency-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--dash-radius-btn);
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--dash-text);
+  margin-left: auto;
+  white-space: nowrap;
+  flex: 0 0 auto;
+
+  img {
+    border-radius: 5px;
+    object-fit: cover;
+  }
+}
+
+/* Filtro de subcategoría: chip estable, sin romper la toolbar. */
+.inv-toolbar__filter {
+  --ui-select-embed-width: 10.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(100%, 16rem);
+  white-space: nowrap;
+
+  > span {
+    flex: 0 0 auto;
+    color: var(--dash-text-muted);
+    font-weight: 500;
+  }
+}
+
+/* Métricas: mismo apagado → encendido que admin. */
+.inv-glass--chart.is-loading,
+.inv-glass--bars.is-loading,
+.inv-glass--tx.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.inv-glass--chart:not(.is-loading),
+.inv-glass--bars:not(.is-loading),
+.inv-glass--tx:not(.is-loading) {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+/* Barras del panel: labels de categoría completos (no ellipsis de 1 línea). */
+.inv-glass--bars {
+  overflow: visible;
+
+  .inv-bars {
+    height: 11.25rem;
+    gap: 0.45rem;
+    align-items: stretch;
+  }
+
+  .inv-bars__col,
+  .inv-bars__col--btn {
+    justify-content: flex-end;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .inv-bars__month {
+    margin-top: 0.35rem;
+    min-height: 2.1em;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    white-space: normal;
+    text-overflow: unset;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    word-break: break-word;
+    hyphens: auto;
+  }
+}
+
+.inv-bars__col--btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+
+  &:hover .inv-bars__bar {
+    filter: brightness(1.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.inv-glass__promo-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* CTAs del resumen lateral: compactos y texto centrado en columna estrecha */
+.inv-glass--tx {
+  .inv-mosaic__cta-row {
+    margin-top: 0.25rem;
+    gap: 0.4rem;
+    grid-template-columns: 1fr;
+  }
+
+  .inv-mosaic__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    text-decoration: none;
+    line-height: 1.2;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.75rem;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    white-space: nowrap;
+
+    &--fill {
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+  }
+}
+
+.portal-bodega__sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--dash-text-soft);
+  font-weight: 400;
+}
+
+.inv-estadistica {
+  position: relative;
+  padding-right: 1.55rem;
+
+  &.is-open .portal-stat-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.portal-stat-chevron {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.45rem;
+  display: grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--dash-text-muted);
+  transition: transform 0.18s ease;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.portal-stat-drop {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.22s ease,
+    opacity 0.18s ease,
+    margin-top 0.18s ease;
+
+  &.is-open {
+    grid-template-rows: 1fr;
+    margin-top: 0.65rem;
+    opacity: 1;
+  }
+}
+
+.portal-stat-drop__inner {
+  overflow: hidden;
+  min-height: 0;
+  border-radius: var(--dash-radius-btn);
+  border: 1px solid var(--dash-border);
+  background: color-mix(in srgb, var(--dash-surface, #fff) 94%, transparent);
+}
+
+.portal-stat-drop__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--dash-border);
+
+  strong {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--dash-text);
+  }
+
+  span {
+    font-size: 0.68rem;
+    color: var(--dash-text-muted);
+    white-space: nowrap;
+  }
+}
+
+.portal-stat-drop__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.portal-stat-drop__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--dash-border) 70%, transparent);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.portal-stat-drop__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+
+  code {
+    font-size: 0.68rem;
+    color: var(--dash-text-muted);
+  }
+
+  strong {
+    font-size: 0.8rem;
+    font-weight: 650;
+    color: var(--dash-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    font-size: 0.68rem;
+    color: var(--dash-text-soft);
+  }
+}
+
+.portal-stat-drop__empty {
+  padding: 0.85rem 0.75rem;
+  font-size: 0.78rem;
+  color: var(--dash-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .inv-mosaic {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-glass--tx .inv-mosaic__cta-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .inv-toolbar {
+    align-items: stretch;
+  }
+
+  .inv-toolbar__search {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
+    order: 1;
+  }
+
+  .inv-toolbar__filter {
+    --ui-select-embed-width: min(12rem, 55vw);
+    flex: 1 1 auto;
+    max-width: none;
+    order: 2;
+  }
+
+  .portal-agency-chip {
+    margin-left: 0;
+    order: 3;
+    justify-content: center;
+  }
+}
+
+/* Kit link junto al badge de estado: compacto para que no se corte en la columna. */
+.inv-table__col--estado {
+  overflow: visible;
+
+  .inv-kit-estado {
+    gap: 0.08rem;
+    justify-content: center;
+  }
+
+  .inv-kit-chip {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+
+    svg {
+      width: 0.58rem;
+      height: 0.58rem;
+    }
+  }
+}
+
+/* Filas: alinear contenido al centro vertical y centrar columnas de estado/acciones. */
+.inv-table {
+  th,
+  td {
+    vertical-align: middle;
+  }
+
+  th.inv-table__col--estado,
+  th.inv-table__col--estado-inicial,
+  td.inv-table__col--estado,
+  td.inv-table__col--estado-inicial {
+    text-align: center;
+  }
+
+  .inv-table__actions-col {
+    text-align: center;
+
+    .inv-table__actions {
+      justify-content: center;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .inv-table__col--estado .inv-kit-chip {
+    width: 1.15rem;
+    height: 1.15rem;
+
+    svg {
+      width: 0.58rem;
+      height: 0.58rem;
+    }
+  }
+}

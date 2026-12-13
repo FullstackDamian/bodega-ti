@@ -1,0 +1,255 @@
+<div class="bodega-shell">
+  <app-mobile-chrome mode="admin" />
+
+  <header class="bodega-topbar">
+    <a routerLink="/admin/inventario" class="bodega-topbar__brand" aria-label="BodegaTI — Ir a inventario">
+      <img
+        class="bodega-topbar__ui-mark"
+        src="images/login/marca.png"
+        alt="BodegaTI"
+        width="64"
+        height="64"
+      />
+    </a>
+
+    <nav class="bodega-topbar__nav" aria-label="Navegación principal">
+      <a routerLink="/admin/inventario" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+        </svg>
+        Inventario
+      </a>
+      <a routerLink="/admin/entregas" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" d="M7 17l5-5 5 5M7 7l5 5 5-5" />
+        </svg>
+        Movimientos
+      </a>
+      <a
+        routerLink="/admin/configuracion"
+        [queryParams]="{ grupo: 'dashboard' }"
+        routerLinkActive="is-active"
+        class="bodega-topbar__tab"
+        (click)="irAConfiguracionPanelPrincipal()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+        Configuración
+      </a>
+      <a routerLink="/admin/agenda" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+        </svg>
+        Gestión de usuarios
+      </a>
+    </nav>
+
+    <div class="bodega-topbar__end">
+      @if (agenciaScope.mostrarSelector()) {
+        <div class="bodega-topbar__agencia-wrap" #agenciaMenu>
+          <button
+            type="button"
+            class="bodega-topbar__tab bodega-topbar__tab--agencia"
+            [class.is-open]="agenciaMenuOpen()"
+            (click)="toggleAgenciaMenu($event)"
+            [disabled]="agenciaScope.cargando()"
+            [attr.aria-expanded]="agenciaMenuOpen()"
+            aria-haspopup="listbox"
+            aria-controls="agencia-dropdown"
+            aria-label="Agencia activa"
+          >
+            @if (agenciaScope.agenciaSeleccionadaTieneBodega()) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path stroke-linecap="round" d="M3 21h18M6 21V9l6-4 6 4v12" />
+                <path stroke-linecap="round" d="M10 13h4v8h-4z" />
+              </svg>
+            }
+            <span class="bodega-topbar__agencia-label">{{ labelAgenciaActiva() }}</span>
+            <svg
+              class="bodega-topbar__agencia-chevron"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          @if (agenciaMenuOpen()) {
+            <div
+              id="agencia-dropdown"
+              class="bodega-topbar__agencia-dropdown"
+              role="listbox"
+              aria-label="Seleccionar agencia"
+              (click)="$event.stopPropagation()"
+            >
+              <ul class="bodega-topbar__agencia-list">
+                @for (a of agenciaScope.agencias(); track a.uuid) {
+                  <li role="none">
+                    <button
+                      type="button"
+                      class="bodega-topbar__agencia-option"
+                      role="option"
+                      [class.is-active]="a.uuid === agenciaScope.selectedAgenciaUuid()"
+                      [attr.aria-selected]="a.uuid === agenciaScope.selectedAgenciaUuid()"
+                      (click)="onAgenciaScopeChange(a.uuid, $event)"
+                    >
+                      <span class="bodega-topbar__agencia-option-code">{{ a.codigo }}</span>
+                      @if (agenciaMostrarSubtitulo(a.codigo, a.nombre)) {
+                        <span class="bodega-topbar__agencia-option-name">{{ a.nombre }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+      <button
+        type="button"
+        class="bodega-topbar__icon-btn bodega-topbar__icon-btn--theme"
+        (click)="theme.toggle()"
+        [class.is-active]="theme.theme() === 'dark'"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'"
+        [attr.aria-pressed]="theme.theme() === 'dark'"
+      >
+        @if (theme.theme() === 'dark') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z" />
+          </svg>
+        }
+      </button>
+      <div class="portal-notif" #notifMenu (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="bodega-topbar__icon-btn"
+          [class.bodega-topbar__icon-btn--notify]="notificaciones.tieneNoLeidas()"
+          (click)="toggleNotificaciones($event)"
+          [attr.aria-expanded]="panelNotifsAbierto()"
+          aria-label="Notificaciones"
+          title="Notificaciones"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M18 8A6 6 0 106 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
+          </svg>
+          @if (notificaciones.contadorNoLeidas(); as n) {
+            @if (n > 0) {
+              <span class="portal-notif__badge">{{ n > 9 ? '9+' : n }}</span>
+            }
+          }
+        </button>
+
+        @if (panelNotifsAbierto()) {
+          <div class="portal-notif__panel" role="menu" aria-label="Panel de notificaciones">
+            <div class="portal-notif__head">
+              <strong>Notificaciones</strong>
+              @if (notificaciones.tieneNoLeidas()) {
+                <button type="button" class="portal-notif__link" (click)="marcarTodasLeidas()">Marcar leídas</button>
+              }
+            </div>
+            <ul class="portal-notif__list">
+              @for (n of notificaciones.notificaciones(); track n.id) {
+                <li [class.is-unread]="!n.leida">
+                  <button type="button" class="portal-notif__item" (click)="irASolicitud(n)">
+                    <strong>{{ n.titulo }}</strong>
+                    <span>{{ n.mensaje }}</span>
+                    <small>{{ n.creadoEn | date: 'short' }}</small>
+                  </button>
+                </li>
+              } @empty {
+                <li class="portal-notif__empty">
+                  @if (notificaciones.cargandoNotifs()) {
+                    Cargando solicitudes…
+                  } @else {
+                    Sin solicitudes pendientes.
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+      <div class="bodega-topbar__profile-menu" #profileMenu>
+        <button
+          type="button"
+          class="bodega-topbar__profile"
+          [class.is-open]="profileMenuOpen()"
+          (click)="toggleProfileMenu($event)"
+          [attr.aria-expanded]="profileMenuOpen()"
+          aria-haspopup="menu"
+          aria-controls="profile-dropdown"
+        >
+          <span class="bodega-topbar__avatar" aria-hidden="true">{{ auth.iniciales() }}</span>
+          <span class="bodega-topbar__profile-text">
+            <strong>{{ auth.displayNombre() }}</strong>
+            <small>{{ auth.email() }}</small>
+          </span>
+          <svg
+            class="bodega-topbar__profile-chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        @if (profileMenuOpen()) {
+          <div id="profile-dropdown" class="bodega-topbar__dropdown" role="menu" (click)="$event.stopPropagation()">
+            <div class="bodega-topbar__dropdown-head">
+              <span class="bodega-topbar__avatar bodega-topbar__avatar--lg" aria-hidden="true">{{ auth.iniciales() }}</span>
+              <div>
+                <strong>{{ auth.displayNombre() }}</strong>
+                <span>{{ auth.email() }}</span>
+                <small>
+                  {{ auth.rolLabel() }}
+                  @if (auth.agenciaLabel(); as agencia) {
+                    · {{ agencia }}
+                  }
+                </small>
+              </div>
+            </div>
+
+            <ul class="bodega-topbar__dropdown-list">
+              @for (item of menuItems(); track item.id) {
+                @if (item.dividerBefore) {
+                  <li class="bodega-topbar__dropdown-divider" role="separator" aria-hidden="true"></li>
+                }
+                <li role="none">
+                  <button
+                    type="button"
+                    class="bodega-topbar__dropdown-item"
+                    [class.bodega-topbar__dropdown-item--danger]="item.danger"
+                    role="menuitem"
+                    (click)="onMenuAction(item, $event)"
+                  >
+                    <span class="bodega-topbar__dropdown-item-label">{{ menuItemLabel(item) }}</span>
+                    @if (item.hint) {
+                      <span class="bodega-topbar__dropdown-item-hint">{{ item.hint }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main class="bodega-main">
+    <router-outlet />
+  </main>
+</div>

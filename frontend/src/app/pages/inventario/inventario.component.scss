@@ -1,0 +1,425 @@
+@use "../../shared/styles/inv-dashboard";
+@use "../../shared/styles/form-drawer";
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+// Sin glow azul del fondo en el borde derecho (interactúa mal con el topbar en hover).
+.inv-shell {
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 15% -10%,
+      var(--dash-shell-glow-1),
+      transparent 55%
+    ),
+    var(--dash-bg);
+}
+
+/* Stats chart + Mis resúmenes: apagado → enciende al cargar (igual que Movimientos). */
+.inv-glass--chart.is-loading,
+.inv-glass--cards.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.inv-glass--chart:not(.is-loading),
+.inv-glass--cards:not(.is-loading) {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+// Mis resúmenes + Movimientos recientes: sin blur del glass (evita destello con el topbar).
+// Las sombras del mazo de cards se conservan (efecto apilado original).
+.inv-mosaic__right {
+  .inv-glass--cards,
+  .inv-glass--tx {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    background: var(--dash-surface);
+  }
+
+  .inv-glass--cards,
+  .inv-glass--tx {
+    overflow: visible;
+  }
+
+  .inv-mosaic__cta--fill {
+    box-shadow: none;
+  }
+}
+
+/**
+ * Parámetros solo de Inventario (no afectan Movimientos).
+ *
+ * --inv-wallet-height-open       → cajón normal (3 métricas)
+ * --inv-wallet-height-open-total → cajón de la card azul Total (6 métricas)
+ *   El contenedor crece a este valor solo cuando Total está desplegada.
+ */
+.inv-wallet--inventario {
+  --inv-wallet-height: 10.75rem;
+  --inv-wallet-height-open: 16.25rem;
+  --inv-wallet-height-open-total: 19.85rem;
+  /* Hueco cifra/% ↔ chevron (mismo criterio que Movimientos). */
+  --inv-wallet-card-pad-right: 3.35rem;
+  --inv-wallet-face-pad-right-expanded: 1.75rem;
+  --inv-wallet-drawer-mt: 0.55rem;
+  --inv-wallet-drawer-pad: 0.55rem 0.55rem 0.58rem;
+}
+
+.inv-wallet--inventario .inv-wallet__top-end {
+  margin-right: 0.35rem;
+}
+
+/**
+ * Mosaic inferior solo Inventario.
+ * - Cerrada: altura = card de agencias (via style en TS; la promo no se toca).
+ * - Despliegue: cajón con grid-template-rows + scroll suave al detalle.
+ */
+.inv-mosaic__bottom--inventario {
+  --inv-existencias-bars-h: 9.5rem;
+
+  align-items: start;
+
+  > .inv-agencias-card,
+  > .inv-existencias-agencia {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  > .inv-existencias-agencia {
+    display: flex;
+    flex-direction: column;
+
+    .inv-bars-head {
+      flex-shrink: 0;
+      margin-bottom: 0;
+    }
+
+    .inv-bars-head__plus {
+      transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .inv-bars {
+      width: 100%;
+      margin-top: 0.45rem;
+    }
+
+    .inv-bars__col {
+      height: 100%;
+    }
+
+    /* Cerrada: el gráfico rellena el alto copiado de agencias. */
+    &:not(.is-expanded) {
+      overflow: hidden;
+
+      .inv-bars {
+        flex: 1 1 auto;
+        min-height: 5.5rem;
+        height: auto;
+      }
+    }
+
+    /* Abierta: altura del gráfico congelada (medida al abrir) para no saltar. */
+    &.is-expanded .inv-bars {
+      flex: 0 0 auto;
+      height: var(--inv-existencias-bars-h);
+      min-height: var(--inv-existencias-bars-h);
+    }
+
+    .inv-bars-expand {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease;
+
+      &.is-open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
+
+      > .inv-bars-expand__inner {
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      > .inv-bars-detail {
+        min-height: 0;
+        overflow: visible;
+      }
+    }
+
+    .inv-bars-detail {
+      margin: 0;
+      padding: 0;
+      border-top: none;
+    }
+
+    &.is-expanded .inv-bars-detail {
+      margin-top: 0.85rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--dash-border);
+      max-height: min(14rem, 36vh);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+  }
+}
+
+.inv-toolbar__filtrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  position: relative;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &.is-active {
+    border-color: color-mix(
+      in srgb,
+      var(--dash-accent) 45%,
+      var(--dash-border)
+    );
+    color: var(--dash-accent);
+  }
+}
+
+.inv-toolbar__filtrar-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--dash-accent);
+  flex-shrink: 0;
+}
+
+.inv-filtro-drawer {
+  .ui-drawer__panel {
+    width: min(28rem, 100%);
+    overflow: hidden;
+  }
+
+  .ui-drawer__card {
+    overflow: hidden;
+  }
+
+  /* Refuerzo por encapsulación: sin barra ni gutter en body/form. */
+  .ui-drawer__body,
+  .inv-filtro-form {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none !important;
+    scrollbar-gutter: auto !important;
+    scrollbar-color: transparent transparent !important;
+    -ms-overflow-style: none !important;
+
+    &::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;
+      background: transparent !important;
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-thumb,
+    &::-webkit-scrollbar-corner {
+      display: none !important;
+      background: transparent !important;
+    }
+  }
+
+  .inv-filtro-form {
+    /* El scroll vive solo en .ui-drawer__body */
+    overflow: visible;
+  }
+}
+
+.inv-filtro-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.inv-filtro-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.inv-filtro-form__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dash-text-muted);
+}
+
+.inv-filtro-form__input {
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  min-height: 2.2rem;
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-btn, 6px);
+  background: var(--dash-filter-bg, var(--dash-surface));
+  color: var(--dash-text);
+  font: inherit;
+  font-size: 0.84rem;
+
+  &:focus {
+    outline: none;
+    border-color: var(--dash-accent);
+    box-shadow: var(--ui-focus-ring);
+  }
+}
+
+.inv-filtro-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--dash-border);
+}
+
+@media (max-width: 768px) {
+  .inv-toolbar__search {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .inv-toolbar__doc {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.inv-filtro-form__btn {
+  padding: 0.55rem 1rem;
+  border-radius: var(--dash-radius-btn, 6px);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--ghost {
+    border: 1px solid var(--dash-border);
+    background: transparent;
+    color: var(--dash-text-muted);
+
+    &:hover {
+      color: var(--dash-text);
+    }
+  }
+
+  &--primary {
+    border: none;
+    background: var(--ui-grad-primary, var(--dash-accent));
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: var(--primary-hover, #1e50c8);
+      color: #fff;
+    }
+  }
+}
+
+.inv-row-menu {
+  position: fixed;
+  z-index: 1200;
+  min-width: 11.25rem;
+  padding: 0.4rem;
+  border: 1px solid var(--dash-border-strong, var(--dash-border));
+  border-radius: var(--ui-radius-lg, 0.75rem);
+  background: var(--dash-dropdown-bg, var(--dash-surface, #fff));
+  box-shadow: var(--dash-glass-shadow, 0 12px 32px rgba(15, 23, 42, 0.12));
+}
+
+.inv-row-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: none;
+  border-radius: calc(var(--ui-radius-md, 0.5rem) - 1px);
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--dash-text);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--dash-surface-hover, var(--dash-table-row-hover));
+  }
+}
+
+.inv-row-menu__icon {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: var(--ui-radius-sm, 0.35rem);
+  background: var(--dash-chip-bg, var(--dash-stat-bg, #f8fafc));
+  color: var(--dash-text-muted);
+  flex-shrink: 0;
+
+  svg {
+    width: 0.82rem;
+    height: 0.82rem;
+  }
+}
+
+.inv-row-menu__item:hover .inv-row-menu__icon {
+  background: var(--dash-chip-active-bg, #eff6ff);
+  color: var(--dash-accent);
+}
+
+/* Kit link junto al badge de estado: compacto para que no se corte en la columna. */
+.inv-table__col--estado {
+  overflow: visible;
+
+  .inv-kit-estado {
+    gap: 0.08rem;
+  }
+
+  .inv-kit-chip {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+
+    svg {
+      width: 0.58rem;
+      height: 0.58rem;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .inv-table__col--estado .inv-kit-chip {
+    width: 1.15rem;
+    height: 1.15rem;
+
+    svg {
+      width: 0.58rem;
+      height: 0.58rem;
+    }
+  }
+}

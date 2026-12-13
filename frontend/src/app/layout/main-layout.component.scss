@@ -1,0 +1,968 @@
+// Topbar bodeguero — logo | óvalo centrado | perfil
+.bodega-shell {
+  --topbar-h: 3.65rem;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+}
+
+.bodega-topbar {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.35rem;
+  height: var(--topbar-h);
+  min-height: var(--topbar-h);
+  max-height: var(--topbar-h);
+  box-sizing: border-box;
+  background: transparent;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 40;
+  overflow: visible;
+}
+
+.bodega-shell:not(:has(.inv-shell)) .bodega-topbar {
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--topbar-border);
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-left: var(--bodega-rail-inset-left);
+  background: transparent;
+  border-bottom: none;
+  // Captura hover/clic en toda la franja — evita que el scroll del main
+  // debajo muestre la barra (línea clara en modo oscuro) al pasar el cursor.
+  pointer-events: auto;
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__brand {
+  width: var(--bodega-rail-col-width);
+  justify-content: center;
+  padding-top: 0.35rem;
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__nav,
+.bodega-shell:has(.inv-shell) .bodega-topbar__agencia-wrap,
+.bodega-shell:has(.inv-shell) .bodega-topbar__icon-btn,
+.bodega-shell:has(.inv-shell) .bodega-topbar__profile,
+.bodega-shell:has(.inv-shell) .bodega-topbar__dropdown {
+  background: var(
+    --topbar-glass-solid,
+    var(--topbar-glass-bg, var(--topbar-nav-bg))
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--topbar-glass-border, var(--topbar-nav-border));
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__icon-btn:hover,
+.bodega-shell:has(.inv-shell) .bodega-topbar__profile:hover,
+.bodega-shell:has(.inv-shell) .bodega-topbar__profile.is-open {
+  background: var(--topbar-btn-hover-bg);
+  border-color: var(--topbar-btn-hover-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__profile {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  &.is-open {
+    box-shadow: none;
+  }
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__nav {
+  box-shadow: var(--topbar-nav-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.bodega-shell:has(.inv-shell) .bodega-topbar__agencia-wrap {
+  box-shadow: var(--topbar-nav-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.bodega-topbar__brand {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  line-height: 0;
+  text-decoration: none;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.92;
+  }
+}
+
+.bodega-topbar__ui-mark {
+  display: block;
+  width: 2.15rem;
+  height: 2.15rem;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
+.bodega-topbar__nav {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  max-width: min(100%, calc(100vw - 22rem));
+  height: 2.15rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--topbar-nav-bg);
+  border: 1px solid var(--topbar-nav-border);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--topbar-nav-shadow);
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.bodega-shell:not(:has(.inv-shell)) .bodega-topbar__nav {
+  backdrop-filter: none;
+}
+
+.bodega-topbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 1.75rem;
+  padding: 0 0.72rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--topbar-text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
+
+  &:hover {
+    color: var(--topbar-text-strong);
+    background: var(--topbar-tab-hover-bg);
+
+    svg {
+      opacity: 1;
+    }
+  }
+
+  &.is-active {
+    color: var(--topbar-tab-active-fg);
+    background: var(--topbar-tab-active-bg);
+    box-shadow: inset 0 0 0 1px var(--topbar-tab-active-ring);
+
+    svg {
+      opacity: 1;
+      color: var(--topbar-tab-active-fg);
+    }
+  }
+}
+
+.bodega-topbar__agencia-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.15rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--topbar-nav-bg);
+  border: 1px solid var(--topbar-nav-border);
+  box-shadow: var(--topbar-nav-shadow);
+  flex-shrink: 0;
+}
+
+.bodega-topbar__tab--agencia {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.55rem 0 0.5rem;
+  cursor: pointer;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  white-space: nowrap;
+  box-sizing: border-box;
+
+  svg {
+    display: block;
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: 0 0 auto;
+    opacity: 0.75;
+  }
+
+  &:hover,
+  &.is-open {
+    color: var(--topbar-text-strong);
+    background: var(--topbar-tab-hover-bg);
+
+    svg {
+      opacity: 1;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--topbar-tab-active-ring);
+  }
+}
+
+.bodega-topbar__agencia-label {
+  display: block;
+  min-width: 2.75rem;
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  color: inherit;
+}
+
+.bodega-topbar__agencia-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+  opacity: 0.85;
+  transition: transform 0.18s ease;
+}
+
+.bodega-topbar__tab--agencia.is-open .bodega-topbar__agencia-chevron {
+  transform: rotate(180deg);
+}
+
+/* Lista = mismo ancho del recuadro del tenant (mock 2.75–5.5rem + padding) */
+.bodega-topbar__agencia-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  right: 0;
+  z-index: 45;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  padding: 0.28rem;
+  border-radius: var(--ins-border-radius-xl, var(--ui-radius-lg, 8px));
+  border: 1px solid var(--dash-border, var(--border, #e2e8f0));
+  background: var(--dash-bg-soft, var(--surface-elevated, #ffffff));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.14));
+  animation: topbar-dropdown-in 0.16s ease;
+  box-sizing: border-box;
+}
+
+.bodega-topbar__agencia-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.bodega-topbar__agencia-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.38rem 0.42rem;
+  border: none;
+  border-radius: var(--ins-border-radius, var(--ui-radius-md, 4px));
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  box-sizing: border-box;
+
+  &:hover {
+    background: var(--dash-surface-hover, var(--surface-hover, #f1f5f9));
+  }
+
+  &.is-active {
+    background: color-mix(
+      in srgb,
+      var(--ui-blue-500, #2563eb) 16%,
+      transparent
+    );
+  }
+}
+
+.bodega-topbar__agencia-option-code {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--dash-text, var(--topbar-text-strong));
+  line-height: 1.2;
+}
+
+.bodega-topbar__agencia-option-name {
+  display: none;
+}
+
+.bodega-topbar__end {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.bodega-topbar__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--topbar-btn-border);
+  background: var(--topbar-btn-bg);
+  color: var(--topbar-text);
+  cursor: pointer;
+  position: relative;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
+    color: var(--topbar-text-strong);
+    background: var(--topbar-btn-hover-bg);
+    border-color: var(--topbar-btn-hover-border);
+  }
+
+  &.is-active {
+    color: var(--topbar-theme-active-fg);
+    background: var(--topbar-theme-active-bg);
+    border-color: var(--topbar-tab-active-ring);
+  }
+
+  &--theme::after {
+    display: none;
+  }
+
+  &--notify::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ui-status-danger);
+    border: 2px solid var(--topbar-notify-dot-border);
+  }
+}
+
+.bodega-topbar__profile-menu {
+  position: relative;
+}
+
+.bodega-topbar__profile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.15rem;
+  padding: 0 0.5rem 0 0.22rem;
+  border-radius: 999px;
+  border: 1px solid var(--topbar-btn-border);
+  background: var(--topbar-btn-bg);
+  backdrop-filter: blur(10px);
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover,
+  &.is-open {
+    background: var(--topbar-btn-hover-bg);
+    border-color: var(--topbar-btn-hover-border);
+  }
+
+  &.is-open {
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+
+    .bodega-topbar__profile-chevron {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.bodega-topbar__profile-chevron {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--topbar-text);
+  margin-left: 0.1rem;
+  transition: transform 0.2s ease;
+}
+
+.bodega-topbar__dropdown {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  z-index: 60;
+  width: min(17.5rem, calc(100vw - 1.5rem));
+  padding: 0.45rem;
+  border-radius: var(--ui-radius-lg);
+  border: 1px solid var(--dash-border, var(--topbar-btn-border));
+  /* Opaco siempre (evita ver el contenido de detrás, sobre todo en dark). */
+  background: var(--dash-dropdown-bg, var(--dash-surface, #fff));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow:
+    0 18px 40px rgba(15, 23, 42, 0.16),
+    0 0 0 1px color-mix(in srgb, var(--dash-border, #e2e8f0) 60%, transparent);
+  animation: topbar-dropdown-in 0.16s ease;
+  color: var(--dash-text, var(--topbar-text-strong));
+}
+
+.bodega-topbar__dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--dash-border, var(--topbar-btn-border));
+
+  strong {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--dash-text, var(--topbar-text-strong));
+    line-height: 1.25;
+  }
+
+  span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--dash-text-muted, var(--topbar-text));
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.12rem;
+    font-size: 0.65rem;
+    color: var(--dash-text-soft, var(--topbar-text));
+    opacity: 0.9;
+  }
+}
+
+.bodega-topbar__dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0 0.15rem;
+}
+
+.bodega-topbar__dropdown-divider {
+  height: 1px;
+  margin: 0.35rem 0.55rem;
+  background: var(--dash-border, var(--topbar-btn-border));
+}
+
+.bodega-topbar__dropdown-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      var(--dash-accent, #2563eb) 10%,
+      transparent
+    );
+  }
+
+  &--danger {
+    .bodega-topbar__dropdown-item-label {
+      color: var(--ui-status-danger);
+    }
+
+    &:hover {
+      background: rgba(239, 68, 68, 0.1);
+    }
+  }
+}
+
+.bodega-topbar__dropdown-item-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--dash-text, var(--topbar-text-strong));
+  line-height: 1.2;
+}
+
+.bodega-topbar__dropdown-item-hint {
+  font-size: 0.68rem;
+  color: var(--dash-text-muted, var(--topbar-text));
+  opacity: 1;
+  line-height: 1.3;
+}
+
+@keyframes topbar-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bodega-topbar__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--ui-blue-glow);
+  color: var(--primary-fg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 0.07em 0 0;
+  flex-shrink: 0;
+
+  &--lg {
+    width: 2.45rem;
+    height: 2.45rem;
+    font-size: 0.78rem;
+  }
+}
+
+.bodega-topbar__profile-text {
+  text-align: left;
+  min-width: 0;
+  max-width: 12.5rem;
+
+  strong {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--topbar-text-strong);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    display: block;
+    font-size: 0.65rem;
+    color: var(--topbar-text);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+  }
+}
+
+.bodega-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+
+  &:has(.cfg),
+  &:has(.inv-shell) {
+    overflow: hidden;
+  }
+}
+
+.bodega-shell:has(.inv-shell) {
+  background: var(--dash-bg);
+  position: relative;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  .bodega-topbar__tab {
+    padding: 0 0.58rem;
+    font-size: 0.74rem;
+  }
+
+  .bodega-topbar__nav {
+    max-width: min(100%, calc(100vw - 18rem));
+  }
+}
+
+@media (max-width: 900px) {
+  .bodega-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0 0.85rem;
+    gap: 0.5rem;
+  }
+
+  .bodega-topbar__nav {
+    max-width: 100%;
+  }
+
+  .bodega-topbar__profile-text {
+    display: none;
+  }
+
+  .bodega-topbar__profile-chevron {
+    display: none;
+  }
+
+  .bodega-topbar__dropdown {
+    right: 0;
+    width: min(16.5rem, calc(100vw - 1rem));
+  }
+
+  .bodega-topbar__agencia-dropdown {
+    left: 0;
+    right: auto;
+    max-width: min(14rem, calc(100vw - 1rem));
+  }
+}
+
+@media (max-width: 560px) {
+  .bodega-topbar__icon-btn--notify {
+    display: grid;
+  }
+
+  .bodega-topbar__tab {
+    padding: 0 0.5rem;
+    font-size: 0;
+
+    svg {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+  }
+}
+
+// ── Campanita notificaciones (admin / bodeguero) ──────────────────────────────
+
+.portal-notif {
+  position: relative;
+  z-index: 30;
+}
+
+.portal-notif__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--ui-status-danger, #ef4444);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+  border: 1.5px solid var(--topbar-notify-dot-border, #fff);
+  z-index: 1;
+}
+
+.portal-notif__panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 80;
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 1.25rem));
+  max-height: min(22rem, 70vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 16px 40px rgba(15, 23, 42, 0.22),
+    0 0 0 1px rgba(15, 23, 42, 0.04);
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+.portal-notif__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.8rem 0.95rem 0.65rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+
+  strong {
+    font-size: 0.85rem;
+  }
+}
+
+.portal-notif__link {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portal-notif__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: inherit;
+}
+
+.portal-notif__item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.75rem;
+  background: #ffffff;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+
+  strong {
+    font-size: 0.8rem;
+  }
+
+  span {
+    font-size: 0.72rem;
+    color: #64748b;
+  }
+
+  small {
+    font-size: 0.65rem;
+    color: #94a3b8;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: #f1f5f9;
+  }
+}
+
+.portal-notif__list .is-unread .portal-notif__item {
+  background: #eff6ff;
+}
+
+.portal-notif__empty {
+  padding: 1.1rem 0.9rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  text-align: center;
+}
+
+:host-context(html[data-theme="dark"]) .portal-notif__panel,
+:host-context(body.dark-mode) .portal-notif__panel {
+  background: #0b1220;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+:host-context(html[data-theme="dark"]) .portal-notif__head,
+:host-context(body.dark-mode) .portal-notif__head {
+  background: #0b1220;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+:host-context(html[data-theme="dark"]) .portal-notif__link,
+:host-context(body.dark-mode) .portal-notif__link {
+  color: #60a5fa;
+}
+
+:host-context(html[data-theme="dark"]) .portal-notif__item,
+:host-context(body.dark-mode) .portal-notif__item {
+  background: #0b1220;
+
+  span {
+    color: #94a3b8;
+  }
+
+  small {
+    color: #64748b;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: #111827;
+  }
+}
+
+:host-context(html[data-theme="dark"])
+  .portal-notif__list
+  .is-unread
+  .portal-notif__item,
+:host-context(body.dark-mode)
+  .portal-notif__list
+  .is-unread
+  .portal-notif__item {
+  background: color-mix(in srgb, #2563eb 18%, #0b1220);
+}
+
+:host-context(html[data-theme="dark"]) .portal-notif__empty,
+:host-context(body.dark-mode) .portal-notif__empty {
+  color: #94a3b8;
+}
+
+/* -- Mobile shell: topbar desktop se oculta; chrome fijo en layout -- */
+@media (max-width: 768px) {
+  .bodega-shell {
+    /*
+      Alturas del chrome fijo (.mchrome__header / .mchrome__bottom) + holgura.
+      El bottom lleva +1.5rem para que el último bloque no quede bajo la nav.
+      Con FAB visible se suma clearance extra (botón sobre el contenido).
+    */
+    --mobile-header-offset: calc(3.75rem + env(safe-area-inset-top, 0px));
+    --mobile-bottom-chrome: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    --mobile-fab-clearance: 0px;
+    --mobile-bottom-offset: calc(
+      var(--mobile-bottom-chrome) + 1.5rem + var(--mobile-fab-clearance)
+    );
+  }
+
+  /* FAB presente en el chrome → reserva espacio al final del scroll */
+  .bodega-shell:has(.mchrome__fab) {
+    --mobile-fab-clearance: 4.5rem;
+  }
+
+  .bodega-topbar {
+    display: none !important;
+  }
+
+  .bodega-shell:has(.inv-shell),
+  .bodega-shell:has(.cfg) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Único contenedor de scroll vertical en móvil */
+  .bodega-main,
+  .bodega-main:has(.inv-shell),
+  .bodega-main:has(.cfg) {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scroll-padding-top: var(--mobile-header-offset, 3.75rem);
+    scroll-padding-bottom: var(--mobile-bottom-offset);
+  }
+
+  /* Paginas sin inv-shell (p.ej. wizard solicitar) */
+  .bodega-shell:not(:has(.inv-shell)) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .bodega-shell:not(:has(.inv-shell)) .bodega-main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-top: calc(var(--mobile-header-offset) + 0.75rem);
+    padding-bottom: var(--mobile-bottom-offset);
+    scroll-padding-top: var(--mobile-header-offset);
+    scroll-padding-bottom: var(--mobile-bottom-offset);
+  }
+}

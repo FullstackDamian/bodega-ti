@@ -1,0 +1,40 @@
+[tool.pytest.ini_options]
+# `auto`: cada `async def test_` se ejecuta sin decorarlo una por una.
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-q --strict-markers --tb=short"
+markers = [
+    "lectura: no escribe nada; mide el estado real de la base",
+]
+
+[tool.ruff]
+line-length = 92
+target-version = "py312"
+exclude = ["venv", "uploads", "scripts"]
+
+[tool.ruff.lint]
+# E501 lo cubre el formateador; los docstrings largos de este repo son
+# deliberados y explican decisiones, no se recortan para contentar al linter.
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Las fixtures se reciben por nombre: ruff las ve como argumentos sin usar.
+"tests/*" = ["B011"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+# El arbol no lleva __init__.py en todas las carpetas, asi que sin esto mypy
+# ve `schemas/agencia.py` y `endpoints/agencia.py` como el mismo modulo.
+explicit_package_bases = true
+namespace_packages = true
+mypy_path = "."
+# Se empieza permisivo a propósito: el objetivo es que corra hoy sobre el
+# código que ya existe, no reescribirlo para satisfacerlo.
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = "(venv|uploads|scripts)/"

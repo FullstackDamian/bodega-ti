@@ -1,0 +1,860 @@
+// Chrome móvil — visible solo ≤768px
+
+:host {
+  display: block;
+  height: 0;
+  width: 0;
+  overflow: visible;
+}
+
+@media (min-width: 769px) {
+  :host {
+    display: none;
+  }
+}
+
+.mchrome__header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-chrome, 100);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-sizing: border-box;
+  /* Altura explícita = misma fórmula que el padding del contenido */
+  height: calc(3.75rem + env(safe-area-inset-top, 0px));
+  padding: 0.55rem 1rem;
+  padding-top: calc(0.55rem + env(safe-area-inset-top, 0px));
+  background: var(--header-bg, color-mix(in srgb, var(--bg, #0a0f1a) 88%, transparent));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  color: var(--text, #f1f5f9);
+  /* Capa propia: el contenido del scroll nunca pinta encima */
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+.mchrome__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.mchrome__mark {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  object-fit: contain;
+  flex: none;
+  /* Sigue el tema: en claro no debe quedar un cuadro negro sobre header claro. */
+  background: var(--surface-elevated, var(--surface, #fff));
+  border: 1px solid var(--border-strong, var(--border, rgba(148, 163, 184, 0.3)));
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__mark,
+:host-context(body.dark-mode) .mchrome__mark {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.14));
+}
+
+.mchrome__titles {
+  min-width: 0;
+}
+
+.mchrome__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mchrome__sub {
+  font-size: 0.7rem;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mchrome__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.mchrome__icon-btn {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  background: var(--surface, rgba(255, 255, 255, 0.05));
+  color: var(--text, #f1f5f9);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  &--primary {
+    background: var(--primary, #2563eb);
+    border-color: var(--primary, #2563eb);
+    color: #fff;
+    box-shadow: 0 6px 16px -6px var(--primary, #2563eb);
+
+    &:hover:not(:disabled) {
+      background: var(--primary-hover, #1e50c8);
+      border-color: var(--primary-hover, #1e50c8);
+      color: #fff;
+    }
+  }
+
+  &.is-hot {
+    border-color: color-mix(in srgb, var(--ui-status-danger, #ef4444) 40%, var(--border));
+  }
+}
+
+.mchrome__badge {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--ui-status-danger, #ef4444);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.mchrome__notif {
+  position: relative;
+  z-index: 1;
+}
+
+/* Scrim fuera del header (backdrop-filter atrapa fixed) */
+.mchrome__notif-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-chrome-notif, 130);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(2, 6, 23, 0.45);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mchrome__notif-panel {
+  position: fixed;
+  top: calc(3.75rem + env(safe-area-inset-top, 0px) + 0.4rem);
+  right: 0.75rem;
+  z-index: calc(var(--z-chrome-notif, 130) + 1);
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 1.5rem));
+  height: fit-content;
+  max-height: min(
+    22rem,
+    calc(
+      100dvh - 3.75rem - 5.75rem - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px) - 1.75rem
+    )
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 18px 40px rgba(15, 23, 42, 0.28),
+    0 0 0 1px rgba(15, 23, 42, 0.04);
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-panel,
+:host-context(body.dark-mode) .mchrome__notif-panel {
+  background: #0b1220;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.mchrome__notif-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+
+  strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-head,
+:host-context(body.dark-mode) .mchrome__notif-head {
+  background: #0b1220;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.mchrome__notif-link {
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-size: 0.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-link,
+:host-context(body.dark-mode) .mchrome__notif-link {
+  color: #60a5fa;
+}
+
+.mchrome__notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: inherit;
+}
+
+.mchrome__notif-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: #ffffff;
+  color: inherit;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+
+  strong {
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  span {
+    font-size: 0.72rem;
+    color: #64748b;
+    line-height: 1.35;
+  }
+
+  small {
+    font-size: 0.65rem;
+    color: #94a3b8;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: #f1f5f9;
+  }
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-item,
+:host-context(body.dark-mode) .mchrome__notif-item {
+  background: #0b1220;
+
+  span {
+    color: #94a3b8;
+  }
+
+  small {
+    color: #64748b;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: #111827;
+  }
+}
+
+.mchrome__notif-list li.is-unread .mchrome__notif-item {
+  background: #eff6ff;
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-list li.is-unread .mchrome__notif-item,
+:host-context(body.dark-mode) .mchrome__notif-list li.is-unread .mchrome__notif-item {
+  background: color-mix(in srgb, #2563eb 18%, #0b1220);
+}
+
+.mchrome__notif-empty {
+  padding: 1.15rem 0.85rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+:host-context(html[data-theme="dark"]) .mchrome__notif-empty,
+:host-context(body.dark-mode) .mchrome__notif-empty {
+  color: #94a3b8;
+}
+
+/* FAB "+" — sobre el contenido, bajo el drawer/notif del chrome */
+.mchrome__fab {
+  position: fixed;
+  right: 1.125rem;
+  /* bottom nav (~4.75rem + safe) + holgura ≈ mock bottom:100px */
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px) + 1.35rem);
+  z-index: var(--z-chrome-fab, 95);
+  box-sizing: border-box;
+  width: 3.625rem;
+  height: 3.625rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(
+    135deg,
+    var(--primary, #2563eb),
+    var(--primary-hover, #4f8bff)
+  );
+  box-shadow:
+    0 12px 26px -8px var(--primary, #2563eb),
+    0 0 0 5px color-mix(in srgb, var(--primary, #2563eb) 16%, transparent);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, filter 0.15s ease;
+
+  svg {
+    width: 1.625rem;
+    height: 1.625rem;
+    display: block;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-glow, #5c8bff);
+    outline-offset: 3px;
+  }
+}
+
+@media (min-width: 769px) {
+  .mchrome__fab {
+    display: none;
+  }
+}
+
+.mchrome__bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-chrome, 100);
+  box-sizing: border-box;
+  /* Altura fija = --mobile-bottom-chrome del shell (evita que crezca y tape contenido) */
+  height: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  min-height: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--nav-bg, color-mix(in srgb, var(--bg, #0a0f1a) 92%, transparent));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+.mchrome__bottom-scroll {
+  display: flex;
+  align-items: stretch;
+  gap: 0.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.mchrome__tab {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.35rem;
+  border: none;
+  background: none;
+  color: var(--text-soft, #64748b);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.6rem;
+  font-weight: 600;
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  span {
+    white-space: nowrap;
+    max-width: 4.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &.is-active {
+    color: var(--primary-glow, #4f8bff);
+  }
+
+  &--danger {
+    color: var(--ui-status-danger, #ef4444);
+  }
+}
+
+.mchrome__tab-badge {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.35rem;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--ui-status-danger, #ef4444);
+  color: #fff;
+  font-size: 0.55rem;
+  font-style: normal;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.mchrome__sep {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 0.25rem 0.25rem;
+  background: var(--border-strong, rgba(255, 255, 255, 0.14));
+}
+
+.mchrome__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-chrome-overlay, 110);
+  background: var(--overlay, rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+
+  &.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.mchrome__drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-chrome-drawer, 120);
+  width: min(82vw, 21rem);
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #0a0f1a);
+  border-left: 1px solid var(--border);
+  box-shadow: -20px 0 50px -20px rgba(0, 0, 0, 0.5);
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: border-box;
+
+  &.is-open {
+    transform: translateX(0);
+  }
+}
+
+.mchrome__drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: none;
+  padding: 1.25rem 1rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.mchrome__avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary, #2563eb), var(--primary-glow, #4f8bff));
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 0.07em 0 0;
+  flex: none;
+}
+
+.mchrome__drawer-user {
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    display: block;
+    font-size: 0.95rem;
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  span {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+  }
+}
+
+.mchrome__drawer-block {
+  padding: 0 0 0.75rem;
+}
+
+.mchrome__drawer-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-soft, #64748b);
+  margin-bottom: 0.5rem;
+}
+
+.mchrome__agency-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface, rgba(255, 255, 255, 0.05));
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    flex: none;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+
+  &--static {
+    cursor: default;
+  }
+}
+
+.mchrome__agency-code {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, var(--primary), var(--primary-glow, #4f8bff));
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.mchrome__agency-name {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mchrome__agency-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  max-height: min(12rem, 32vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.mchrome__agency-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+
+  small {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  &.is-active {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+    border-color: var(--primary);
+  }
+}
+
+.mchrome__drawer-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 0.85rem 1rem 0.75rem;
+  scrollbar-width: thin;
+
+  /* Solo aparece barra cuando el contenido supera el alto disponible */
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--text-muted, #94a3b8) 45%, transparent);
+    border-radius: 999px;
+  }
+}
+
+.mchrome__drawer-sections {
+  padding-top: 0.15rem;
+}
+
+.mchrome__sec {
+  margin-bottom: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+
+  &.is-active-sec {
+    border-color: var(--primary);
+  }
+}
+
+.mchrome__sec-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 0.8rem;
+  border: none;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex: none;
+  }
+}
+
+.mchrome__sec-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 0.2rem;
+  background: var(--primary-glow, #4f8bff);
+  flex: none;
+}
+
+.mchrome__sec-label {
+  flex: 1;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mchrome__sec-items {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.8rem 0.55rem 2rem;
+}
+
+.mchrome__sec-item {
+  text-align: left;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 0.5rem 0;
+
+  &.is-active {
+    color: var(--primary-glow, #4f8bff);
+    font-weight: 600;
+  }
+}
+
+.mchrome__drawer-foot {
+  flex: none;
+  padding: 0.85rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mchrome__foot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.35rem;
+  border: none;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &--danger {
+    color: var(--ui-status-danger, #ef4444);
+  }
+}
+
+.mchrome__foot-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  flex: none;
+
+  svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+}
+
+.mchrome__foot-row--danger .mchrome__foot-icon {
+  background: color-mix(in srgb, var(--ui-status-danger, #ef4444) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ui-status-danger, #ef4444) 30%, transparent);
+  color: inherit;
+}
+
+.mchrome__switch {
+  margin-left: auto;
+  width: 2.75rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  position: relative;
+  flex: none;
+
+  &.is-on {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+}
+
+.mchrome__switch-knob {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: left 0.2s;
+}
+
+.mchrome__switch.is-on .mchrome__switch-knob {
+  left: 1.3rem;
+}
+
+@media (min-width: 769px) {
+  .mchrome__header,
+  .mchrome__bottom,
+  .mchrome__fab,
+  .mchrome__notif-scrim,
+  .mchrome__notif-panel,
+  .mchrome__overlay,
+  .mchrome__drawer {
+    display: none !important;
+  }
+}

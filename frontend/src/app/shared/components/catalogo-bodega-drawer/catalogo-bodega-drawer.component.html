@@ -1,0 +1,193 @@
+@if (drawerVisible) {
+  <div
+    class="ui-drawer"
+    [class.is-open]="drawerOpen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="catalogo-bodega-drawer-title"
+  >
+    <button type="button" class="ui-drawer__backdrop" aria-label="Cerrar" (click)="cerrar()"></button>
+
+    <aside class="ui-drawer__panel" (click)="$event.stopPropagation()">
+      <article class="ui-drawer__card">
+        <header class="ui-drawer__head">
+          <div class="ui-drawer__titles">
+            <p class="ui-drawer__eyebrow">Bodegas y agencias</p>
+            <h2 id="catalogo-bodega-drawer-title">
+              @if (esEdicion && tipo === 'agencia') {
+                Editar agencia
+              } @else if (esEdicion) {
+                Editar bodega
+              } @else if (tipo === 'agencia') {
+                Nueva agencia
+              } @else {
+                Nueva bodega
+              }
+            </h2>
+            <p>
+              @if (esEdicion && tipo === 'agencia') {
+                Actualiza nombre y código de la agencia.
+              } @else if (esEdicion) {
+                Actualiza nombre, agencia y dirección de la bodega.
+              } @else if (tipo === 'agencia') {
+                Registra una agencia para asociar bodegas e inventario.
+              } @else {
+                Crea una bodega vinculada a una agencia existente.
+              }
+            </p>
+          </div>
+          <button type="button" class="ui-drawer__close" (click)="cerrar()" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="ui-drawer__body">
+          <form class="cat-form" (ngSubmit)="enviar()">
+            @if (!esEdicion) {
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Tipo de registro</span>
+                <app-ui-select
+                  [ngModel]="tipo"
+                  (ngModelChange)="onTipoChange($event)"
+                  name="catTipo"
+                  [options]="tipoOptions"
+                  ariaLabel="Tipo de registro"
+                />
+              </label>
+            }
+
+            @if (tipo === 'agencia') {
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Nombre</span>
+                <input
+                  class="cat-form__input"
+                  [(ngModel)]="formAgencia.nombre"
+                  name="agNombre"
+                  placeholder="Ej. Agencia Central"
+                  required
+                />
+              </label>
+              <label class="cat-form__field">
+                <span class="cat-form__label">Código</span>
+                <input
+                  class="cat-form__input"
+                  [(ngModel)]="formAgencia.codigo"
+                  name="agCodigo"
+                  placeholder="Ej. AC001"
+                  required
+                />
+              </label>
+            } @else {
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Nombre de la bodega</span>
+                <input
+                  class="cat-form__input"
+                  [(ngModel)]="formBodega.nombre"
+                  name="bdNombre"
+                  placeholder="Ej. Bodega principal"
+                  required
+                />
+              </label>
+              <label class="cat-form__field cat-form__field--full">
+                <span class="cat-form__label">Agencia</span>
+                <app-ui-select
+                  [(ngModel)]="formBodega.agencia_uuid"
+                  name="bdAgencia"
+                  [options]="agenciaOptions"
+                  placeholder="Seleccionar…"
+                  ariaLabel="Agencia de la bodega"
+                />
+              </label>
+              <label class="cat-form__field cat-form__field--full cat-form__field--direccion">
+                <span class="cat-form__label">Dirección</span>
+                <input
+                  class="cat-form__input"
+                  [ngModel]="formBodega.direccion"
+                  (ngModelChange)="onDireccionInput($event)"
+                  (focus)="mostrarSugerencias = sugerenciasDireccion.length > 0"
+                  (blur)="cerrarSugerencias()"
+                  name="bdDireccion"
+                  autocomplete="off"
+                  placeholder="Calle, número, comuna…"
+                />
+                @if (mostrarSugerencias && sugerenciasDireccion.length > 0) {
+                  <ul class="cat-form__sugerencias" role="listbox">
+                    @for (s of sugerenciasDireccion; track s.etiqueta) {
+                      <li>
+                        <button
+                          type="button"
+                          class="cat-form__sugerencia"
+                          (mousedown)="elegirDireccion(s)"
+                        >
+                          {{ s.etiqueta }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                <span class="cat-form__microhint">Puedes escribirla o elegir una sugerencia. En la BD solo se guarda el texto.</span>
+              </label>
+              <div class="cat-form__mapa cat-form__field--full">
+                @if (resolviendoUbicacion) {
+                  <p class="cat-form__mapa-estado">Buscando ubicación en el mapa…</p>
+                } @else if (mapaTienePin && ubicacionPreview) {
+                  <p class="cat-form__mapa-estado">{{ ubicacionPreview.etiqueta }}</p>
+                } @else {
+                  <p class="cat-form__mapa-estado">Elige una dirección para centrar el mapa.</p>
+                }
+                @if (mapaEmbebidoUrl) {
+                  <iframe
+                    class="cat-form__mapa-frame"
+                    [src]="mapaEmbebidoUrl"
+                    title="Vista previa de la dirección"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                  ></iframe>
+                }
+                @if (ubicacionPreview) {
+                  <a
+                    class="cat-form__mapa-link"
+                    [href]="'https://www.openstreetmap.org/?mlat=' + ubicacionPreview.latitud + '&mlon=' + ubicacionPreview.longitud + '#map=17/' + ubicacionPreview.latitud + '/' + ubicacionPreview.longitud"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir en OpenStreetMap
+                  </a>
+                }
+              </div>
+            }
+
+            <p class="cat-form__hint cat-form__field--full">
+              El estado activo/inactivo se gestiona desde el toggle en la tabla.
+            </p>
+
+            @if (error) {
+              <p class="cat-form__error cat-form__field--full" role="alert">{{ error }}</p>
+            }
+
+            <div class="cat-form__actions cat-form__field--full">
+              <button type="button" class="cat-form__btn cat-form__btn--ghost" (click)="cerrar()" [disabled]="guardando">
+                Cancelar
+              </button>
+              <button type="submit" class="cat-form__btn cat-form__btn--primary" [disabled]="guardando">
+                @if (guardando) {
+                  Guardando…
+                } @else if (esEdicion && tipo === 'agencia') {
+                  Guardar cambios
+                } @else if (esEdicion) {
+                  Guardar cambios
+                } @else if (tipo === 'agencia') {
+                  Crear agencia
+                } @else {
+                  Crear bodega
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </aside>
+  </div>
+}

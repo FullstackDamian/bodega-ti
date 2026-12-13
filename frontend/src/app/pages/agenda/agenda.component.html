@@ -1,0 +1,593 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Gestión de usuarios">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'dashboard'"
+          (click)="setVistaPanel('dashboard')"
+          aria-label="Panel de usuarios"
+          title="Usuarios"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+          </svg>
+          <span>Usuarios</span>
+        </button>
+
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'bodegueros'"
+          (click)="setVistaPanel('bodegueros')"
+          aria-label="Bodegueros"
+          title="Bodegueros"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
+          </svg>
+          <span>Bodegueros</span>
+        </button>
+
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'colaboradores'"
+          (click)="setVistaPanel('colaboradores')"
+          aria-label="Usuarios"
+          title="Usuarios"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M8.5 11a4 4 0 100-8 4 4 0 000 8M20 8v6M23 11h-6" />
+          </svg>
+          <span>Usuarios</span>
+        </button>
+
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="vistaPanel() === 'equipos'"
+          (click)="setVistaPanel('equipos')"
+          aria-label="Equipos"
+          title="Equipos"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM22 20v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Equipos</span>
+        </button>
+      </div>
+
+      <span class="inv-rail__divider" aria-hidden="true"></span>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (ag of railAgenciasApi(); track ag.uuid) {
+          <button
+            type="button"
+            class="inv-rail__btn inv-rail__btn--logo"
+            [class.inv-rail__btn--active]="railAgenciaActiva(ag.uuid)"
+            (click)="abrirUsuariosAgencia(ag.uuid)"
+            [attr.aria-label]="'Usuarios ' + ag.label"
+            [title]="'Usuarios · ' + ag.label"
+          >
+            <img class="inv-rail__logo" [src]="ag.logo" [alt]="ag.label" width="28" height="28" />
+            <span>{{ ag.shortLabel }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <a
+            routerLink="/admin/configuracion"
+            [queryParams]="{ grupo: 'dashboard' }"
+            class="inv-rail__btn"
+            aria-label="Configuración"
+            title="Configuración"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /></svg>
+            <span>Config</span>
+          </a>
+          <button type="button" class="inv-rail__btn" (click)="cerrarSesion()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <header class="inv-toolbar">
+      <div class="inv-toolbar__search" [class.is-open]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3-3" />
+        </svg>
+        <input
+          type="search"
+          [placeholder]="esContextoEquipos() ? 'Buscar equipo, líder o integrante...' : 'Buscar por nombre, correo, rol o agencia...'"
+          [ngModel]="busqueda()"
+          (ngModelChange)="onBusquedaInput($event)"
+          (focus)="onBusquedaFocus()"
+          (keydown.enter)="aceptarPrimeraSugerencia()"
+          autocomplete="off"
+          role="combobox"
+          [attr.aria-expanded]="sugerenciasAbiertas() && sugerenciasBusqueda().length > 0"
+          aria-autocomplete="list"
+          aria-controls="usr-search-suggest"
+        />
+        @if (sugerenciasAbiertas() && sugerenciasBusqueda().length > 0) {
+          <ul class="inv-toolbar__suggest" id="usr-search-suggest" role="listbox">
+            @for (s of sugerenciasBusqueda(); track s.id) {
+              <li role="option">
+                <button
+                  type="button"
+                  class="inv-toolbar__suggest-item"
+                  (mousedown)="$event.preventDefault(); seleccionarSugerencia(s)"
+                >
+                  <span class="inv-toolbar__suggest-tipo inv-toolbar__suggest-tipo--{{ s.tipo }}">
+                    {{ labelTipoSugerencia(s.tipo) }}
+                  </span>
+                  <span class="inv-toolbar__suggest-text">
+                    <strong>{{ s.titulo }}</strong>
+                    <span>{{ s.subtitulo }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (sugerenciasAbiertas() && busqueda().trim().length > 0) {
+          <div class="inv-toolbar__suggest inv-toolbar__suggest--empty" role="status">
+            Sin coincidencias
+          </div>
+        }
+      </div>
+
+      @if (vistaPanel() === 'bodegueros') {
+        <label class="usr-toolbar__filter">
+          <span>Rol</span>
+          <app-ui-select
+            variant="embed"
+            [options]="filtroRolBodeguerosOptions()"
+            [ngModel]="filtroRol()"
+            (ngModelChange)="filtroRol.set($event)"
+            ariaLabel="Filtrar por rol"
+          />
+        </label>
+      }
+
+      @if (canGestionarUsuarios() && !esContextoEquipos()) {
+        <button type="button" class="inv-mosaic__cta inv-mosaic__cta--fill usr-toolbar__invite" (click)="abrirFormularioUsuario()">
+          + Nuevo registro
+        </button>
+      }
+    </header>
+
+    @if (vistaPanel() === 'dashboard') {
+      <div class="inv-mosaic">
+        <div class="inv-mosaic__left">
+          <article class="inv-glass inv-glass--chart" [class.is-loading]="cargandoUsuarios()">
+            <div class="inv-glass__head">
+              <div>
+                <span class="inv-glass__eyebrow">Total usuarios</span>
+                <strong class="inv-glass__amount">{{ stats().total }}</strong>
+                <span class="inv-glass__chip-up">{{ stats().usuariosActivos }} activos</span>
+              </div>
+            </div>
+
+            <div class="inv-estadisticas usr-estadisticas">
+              <div class="inv-estadistica inv-estadistica--usr-bodegueros is-active">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Bodegueros</span>
+                <strong class="inv-estadistica__value">{{ stats().bodegueros }}</strong>
+                <span class="inv-estadistica__pct">{{ stats().pctBodegueros }}% del total</span>
+              </div>
+              <div class="inv-estadistica inv-estadistica--usr-admins">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Administradores</span>
+                <strong class="inv-estadistica__value">{{ stats().administradores }}</strong>
+                <span class="inv-estadistica__pct">{{ stats().pctAdministradores }}% del total</span>
+              </div>
+              <div class="inv-estadistica inv-estadistica--usr-activos">
+                <span class="inv-estadistica__dot" aria-hidden="true"></span>
+                <span class="inv-estadistica__label">Usuarios activos</span>
+                <strong class="inv-estadistica__value">{{ stats().usuariosActivos }}</strong>
+                <span class="inv-estadistica__pct">{{ stats().pctActivos }}% del total</span>
+              </div>
+            </div>
+          </article>
+
+          <div class="inv-mosaic__bottom">
+            <article class="inv-glass inv-glass--promo usr-invite-glass" [class.is-loading]="cargandoUsuarios()">
+              <strong>Agrega un nuevo bodeguero o usuario</strong>
+              <p>Envía un enlace de acceso por correo. El destinatario elige su contraseña al ingresar por primera vez.</p>
+              @if (canGestionarUsuarios()) {
+                <button type="button" class="inv-glass__promo-btn" (click)="abrirFormularioUsuario()">Enviar invitación</button>
+              }
+            </article>
+
+            <article class="inv-glass inv-glass--bars" [class.is-loading]="cargandoUsuarios()">
+              <div class="inv-bars-head">
+                <div class="inv-bars-head__text">
+                  <span class="inv-glass__eyebrow">Usuarios por agencia</span>
+                  <p class="inv-bars-head__summary">
+                    <strong>{{ stats().total }}</strong> usuarios en
+                    <strong>{{ porAgencia().length }}</strong> agencias
+                  </p>
+                </div>
+              </div>
+              <div class="inv-bars">
+                @for (ag of porAgencia(); track ag.id) {
+                  <div class="inv-bars__col">
+                    <span class="inv-bars__count" [class.inv-bars__count--hi]="ag.highlight">{{ ag.count }}</span>
+                    <div class="inv-bars__bar" [class.inv-bars__bar--hi]="ag.highlight" [style.height.%]="ag.pct"></div>
+                    <span class="inv-bars__month">{{ ag.label }}</span>
+                  </div>
+                }
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="inv-mosaic__right">
+          <section class="inv-glass inv-glass--tx" [class.is-loading]="cargandoUsuarios()">
+            <h2>Usuarios activos</h2>
+            <ul class="inv-tx">
+              @for (u of usuariosActivosPreview(); track u.id) {
+                <li class="inv-tx__item">
+                  <span class="usr-user__avatar">{{ u.iniciales }}</span>
+                  <div class="inv-tx__body">
+                    <strong>{{ u.nombre }}</strong>
+                    <span>{{ labelRol(u.rol) }} · {{ labelAgenciaUsuario(u) }}</span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="inv-tx__empty">No hay usuarios activos.</li>
+              }
+            </ul>
+          </section>
+
+          <div class="inv-mosaic__cta-row">
+            <button type="button" class="inv-mosaic__cta inv-mosaic__cta--outline" (click)="setVistaPanel('bodegueros')">Ver bodegueros</button>
+            <button type="button" class="inv-mosaic__cta inv-mosaic__cta--fill" (click)="setVistaPanel('colaboradores')">Ver usuarios</button>
+            <button type="button" class="inv-mosaic__cta inv-mosaic__cta--outline" (click)="setVistaPanel('equipos')">Ver equipos</button>
+          </div>
+        </aside>
+      </div>
+    } @else if (vistaPanel() === 'equipos') {
+      <section class="inv-glass inv-glass--table usr-panel" [class.is-loading]="cargandoEquipos()">
+        <div class="inv-table-head">
+          <div class="usr-table-head">
+            <div>
+              <h2>{{ tituloVista() }}</h2>
+              <p>
+                Solo lectura · {{ equiposVista().length }} equipo(s)
+                · la gestión de integrantes la hace el líder
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="usr-equipos">
+          @if (cargandoEquipos()) {
+            <p class="inv-table-empty">Cargando equipos…</p>
+          } @else if (errorEquipos()) {
+            <p class="inv-table-empty">{{ errorEquipos() }}</p>
+          } @else {
+            <ng-container *ngTemplateOutlet="listaEquiposTpl" />
+          }
+        </div>
+      </section>
+    } @else {
+      <section
+        class="inv-glass inv-glass--table usr-panel"
+        [class.is-loading]="esVistaAgencia() && vistaTabla() === 'equipos' ? cargandoEquipos() : cargandoUsuarios()"
+      >
+        <div class="inv-table-head">
+          <div class="usr-table-head">
+            @if (agenciaActiva(); as ag) {
+              <img class="usr-agency-head__logo" [src]="ag.logo" [alt]="ag.label" width="36" height="36" />
+            }
+            <div>
+              <h2>{{ tituloVista() }}</h2>
+              <p>
+                @if (vistaPanel() === 'bodegueros') {
+                  {{ bodeguerosFiltrados().length }} bodegueros registrados
+                } @else if (vistaPanel() === 'colaboradores') {
+                  {{ colaboradoresFiltrados().length }} usuarios registrados
+                } @else if (esVistaAgencia() && vistaTabla() === 'equipos') {
+                  {{ equiposVista().length }} equipo(s) en esta agencia · solo lectura
+                } @else {
+                  {{ statsVista().bodegueros }} bodegueros · {{ statsVista().administradores }} admins · {{ statsVista().colaboradores }} usuarios
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+
+        @if (esVistaAgencia()) {
+          <div class="inv-estadisticas usr-estadisticas usr-estadisticas--inline">
+            <div class="inv-estadistica inv-estadistica--usr-bodegueros">
+              <span class="inv-estadistica__label">Bodegueros</span>
+              <strong class="inv-estadistica__value">{{ statsVista().bodegueros }}</strong>
+            </div>
+            <div class="inv-estadistica inv-estadistica--usr-admins">
+              <span class="inv-estadistica__label">Administradores</span>
+              <strong class="inv-estadistica__value">{{ statsVista().administradores }}</strong>
+            </div>
+            <div class="inv-estadistica inv-estadistica--usr-activos">
+              <span class="inv-estadistica__label">Usuarios activos</span>
+              <strong class="inv-estadistica__value">{{ statsVista().usuariosActivos }}</strong>
+              <span class="inv-estadistica__pct">de {{ statsVista().total }}</span>
+            </div>
+          </div>
+
+          <div class="inv-table-tabs">
+            <button type="button" [class.is-active]="vistaTabla() === 'bodegueros'" (click)="setVistaTabla('bodegueros')">Bodegueros</button>
+            <button type="button" [class.is-active]="vistaTabla() === 'administradores'" (click)="setVistaTabla('administradores')">Administradores</button>
+            <button type="button" [class.is-active]="vistaTabla() === 'colaboradores'" (click)="setVistaTabla('colaboradores')">Usuarios</button>
+            <button type="button" [class.is-active]="vistaTabla() === 'equipos'" (click)="setVistaTabla('equipos')">Equipos</button>
+          </div>
+        }
+
+        <div class="inv-table-scroll">
+          @if (esVistaAgencia() && vistaTabla() === 'equipos') {
+            <div class="usr-equipos usr-equipos--embedded">
+              @if (cargandoEquipos()) {
+                <p class="inv-table-empty">Cargando equipos…</p>
+              } @else if (errorEquipos()) {
+                <p class="inv-table-empty">{{ errorEquipos() }}</p>
+              } @else if (agenciaSinAcceso()) {
+                <p class="inv-table-empty">{{ mensajeAgenciaSinAcceso }}</p>
+              } @else {
+                <ng-container *ngTemplateOutlet="listaEquiposTpl" />
+              }
+            </div>
+          } @else if (cargandoUsuarios()) {
+            <p class="inv-table-empty">Cargando usuarios…</p>
+          } @else if (errorUsuarios()) {
+            <p class="inv-table-empty">{{ errorUsuarios() }}</p>
+          } @else if (agenciaSinAcceso()) {
+            <p class="inv-table-empty">{{ mensajeAgenciaSinAcceso }}</p>
+          } @else if (vistaPanel() === 'bodegueros' || (esVistaAgencia() && vistaTabla() === 'bodegueros')) {
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th>Bodeguero</th><th>Rol</th><th>Agencia</th><th>Último acceso</th><th>Entregas</th><th>Estado</th>
+                  @if (canGestionarUsuarios()) { <th class="usr-cell--center">Acciones</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of bodeguerosFiltrados(); track u.id) {
+                  <tr
+                    [id]="'usr-row-' + u.id"
+                    [class.inv-table__row--resaltada]="usuarioResaltadoId() === u.id"
+                  >
+                    <td>
+                      <div class="usr-user">
+                        <span class="usr-user__avatar">{{ u.iniciales }}</span>
+                        <div><strong>{{ u.nombre }}</strong><span>{{ u.correo }}</span></div>
+                      </div>
+                    </td>
+                    <td><span class="usr-rol usr-rol--{{ u.rol }}">{{ labelRol(u.rol) }}</span></td>
+                    <td>{{ labelAgenciaUsuario(u) }}</td>
+                    <td>
+                      <span class="usr-access">
+                        {{ u.ultimoAcceso }}
+                      </span>
+                    </td>
+                    <td class="usr-cell--center">{{ u.entregasActivas ?? 0 }}</td>
+                    <td class="usr-cell--center">
+                      @if (u.activo) {
+                        <span class="usr-estado usr-estado--activo">Activo</span>
+                      } @else {
+                        <span class="usr-estado usr-estado--inactivo">Inactivo</span>
+                      }
+                    </td>
+                    @if (canGestionarUsuarios()) {
+                      <td class="usr-cell--center usr-cell--actions">
+                        <app-usuario-actions-menu
+                          [activo]="u.activo"
+                          (editar)="editarUsuario(u)"
+                          (toggleActivo)="toggleActivoUsuario(u)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="canGestionarUsuarios() ? 7 : 6" class="inv-table-empty">No hay bodegueros con el filtro seleccionado.</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else if (esVistaAgencia() && vistaTabla() === 'administradores') {
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th>Administrador</th><th>Rol</th><th>Agencia</th><th>Último acceso</th><th>Entregas</th><th>Estado</th>
+                  @if (canGestionarUsuarios()) { <th class="usr-cell--center">Acciones</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of administradoresFiltrados(); track u.id) {
+                  <tr
+                    [id]="'usr-row-' + u.id"
+                    [class.inv-table__row--resaltada]="usuarioResaltadoId() === u.id"
+                  >
+                    <td>
+                      <div class="usr-user">
+                        <span class="usr-user__avatar">{{ u.iniciales }}</span>
+                        <div><strong>{{ u.nombre }}</strong><span>{{ u.correo }}</span></div>
+                      </div>
+                    </td>
+                    <td><span class="usr-rol usr-rol--{{ u.rol }}">{{ labelRol(u.rol) }}</span></td>
+                    <td>{{ labelAgenciaUsuario(u) }}</td>
+                    <td>
+                      <span class="usr-access">
+                        {{ u.ultimoAcceso }}
+                      </span>
+                    </td>
+                    <td class="usr-cell--center">{{ u.entregasActivas ?? 0 }}</td>
+                    <td class="usr-cell--center">
+                      @if (u.activo) {
+                        <span class="usr-estado usr-estado--activo">Activo</span>
+                      } @else {
+                        <span class="usr-estado usr-estado--inactivo">Inactivo</span>
+                      }
+                    </td>
+                    @if (canGestionarUsuarios()) {
+                      <td class="usr-cell--center usr-cell--actions">
+                        <app-usuario-actions-menu
+                          [activo]="u.activo"
+                          (editar)="editarUsuario(u)"
+                          (toggleActivo)="toggleActivoUsuario(u)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="canGestionarUsuarios() ? 7 : 6" class="inv-table-empty">No hay administradores en esta agencia.</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th><th>Rol</th><th>Agencia</th><th>Último acceso</th><th>Solicitudes</th><th>Estado</th>
+                  @if (canGestionarUsuarios()) { <th class="usr-cell--center">Acciones</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of colaboradoresFiltrados(); track u.id) {
+                  <tr
+                    [id]="'usr-row-' + u.id"
+                    [class.inv-table__row--resaltada]="usuarioResaltadoId() === u.id"
+                  >
+                    <td>
+                      <div class="usr-user">
+                        <span class="usr-user__avatar">{{ u.iniciales }}</span>
+                        <div><strong>{{ u.nombre }}</strong><span>{{ u.correo }}</span></div>
+                      </div>
+                    </td>
+                    <td><span class="usr-rol usr-rol--colaborador">{{ labelRol(u.rol) }}</span></td>
+                    <td>{{ labelAgenciaUsuario(u) }}</td>
+                    <td>
+                      <span class="usr-access">
+                        {{ u.ultimoAcceso }}
+                      </span>
+                    </td>
+                    <td class="usr-cell--center">
+                      <span class="usr-solicitudes">
+                        {{ u.solicitudesActivas ?? 0 }} activa{{ (u.solicitudesActivas ?? 0) === 1 ? '' : 's' }}
+                        @if (u.vencePronto) { <span class="usr-tag">Vence pronto</span> }
+                      </span>
+                    </td>
+                    <td class="usr-cell--center">
+                      @if (u.activo) {
+                        <span class="usr-estado usr-estado--activo">Activo</span>
+                      } @else {
+                        <span class="usr-estado usr-estado--inactivo">Inactivo</span>
+                      }
+                    </td>
+                    @if (canGestionarUsuarios()) {
+                      <td class="usr-cell--center usr-cell--actions">
+                        <app-usuario-actions-menu
+                          [activo]="u.activo"
+                          (editar)="editarUsuario(u)"
+                          (toggleActivo)="toggleActivoUsuario(u)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="canGestionarUsuarios() ? 7 : 6" class="inv-table-empty">No hay usuarios con el filtro seleccionado.</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <footer class="usr-panel__footer">
+          @if (esVistaAgencia() && vistaTabla() === 'equipos') {
+            Mostrando {{ totalVisibles() }} equipo(s) de esta agencia
+          } @else {
+            Mostrando {{ totalVisibles() }} de {{ stats().total }} usuarios
+          }
+        </footer>
+      </section>
+    }
+  </div>
+</div>
+
+<ng-template #listaEquiposTpl>
+  <ul class="usr-equipos__list">
+    @for (eq of equiposVista(); track eq.cuadrilla.uuid) {
+      <li class="usr-equipo" [class.is-open]="equipoExpandidoUuid() === eq.cuadrilla.uuid">
+        <button
+          type="button"
+          class="usr-equipo__head"
+          (click)="toggleEquipoExpandido(eq.cuadrilla.uuid)"
+          [attr.aria-expanded]="equipoExpandidoUuid() === eq.cuadrilla.uuid"
+        >
+          <span class="usr-equipo__id">
+            <strong>{{ eq.cuadrilla.nombre }}</strong>
+            <small>
+              Líder: {{ eq.cuadrilla.lider_nombre || 'Sin líder' }}
+              @if (vistaPanel() === 'equipos') {
+                · {{ labelAgenciaEquipo(eq.cuadrilla.agencia_uuid) }}
+              }
+              · {{ eq.integrantes.length }} integrante{{ eq.integrantes.length === 1 ? '' : 's' }}
+            </small>
+          </span>
+          <span
+            class="usr-estado"
+            [class.usr-estado--activo]="eq.cuadrilla.activa"
+            [class.usr-estado--inactivo]="!eq.cuadrilla.activa"
+          >
+            {{ eq.cuadrilla.activa ? 'Activo' : 'Archivado' }}
+          </span>
+          <svg class="usr-equipo__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        @if (equipoExpandidoUuid() === eq.cuadrilla.uuid) {
+          <div class="usr-equipo__body">
+            @if (eq.integrantes.length === 0) {
+              <p class="usr-equipo__empty">Sin integrantes activos.</p>
+            } @else {
+              <ul class="usr-equipo__integrantes">
+                @for (p of eq.integrantes; track p.uuid) {
+                  <li class="usr-equipo__persona">
+                    <span class="usr-user__avatar usr-user__avatar--sm" aria-hidden="true">{{ inicialesNombre(p.nombre) }}</span>
+                    <div>
+                      <strong>{{ p.nombre }}</strong>
+                      <small>
+                        {{ p.cargo || 'Sin cargo' }}
+                        @if (p.asignaciones_activas > 0) {
+                          · {{ p.asignaciones_activas }} equipo(s) en mano
+                        }
+                      </small>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="inv-table-empty">No hay equipos para mostrar.</li>
+    }
+  </ul>
+</ng-template>
+
+<app-usuario-form-modal
+  [open]="mostrarFormularioUsuario()"
+  [usuario]="usuarioEditando()"
+  (closed)="cerrarFormularioUsuario()"
+  (usuarioCreado)="onUsuarioCreado($event)"
+  (usuarioActualizado)="onUsuarioActualizado($event)"
+/>

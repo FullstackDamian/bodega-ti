@@ -1,0 +1,605 @@
+<div class="inv-shell">
+  <aside class="inv-rail" aria-label="Categorías de solicitud">
+    <nav class="inv-rail__nav">
+      <div class="inv-rail__items">
+        <button
+          type="button"
+          class="inv-rail__btn"
+          [class.inv-rail__btn--active]="paso() === 'seleccion' && filtroCategoria() === 'todos'"
+          (click)="setCategoria('todos')"
+          aria-label="Todos"
+          title="Todos"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+          </svg>
+          <span>Todos</span>
+        </button>
+      </div>
+
+      <div class="inv-rail__items inv-rail__items--scroll">
+        @for (tab of railCategorias(); track tab.id) {
+          <button
+            type="button"
+            class="inv-rail__btn"
+            [class.inv-rail__btn--active]="paso() === 'seleccion' && filtroCategoria() === tab.id"
+            (click)="setCategoria(tab.id)"
+            [attr.aria-label]="tab.label"
+            [title]="tab.label"
+          >
+            @switch (tab.icon) {
+              @case ('equipos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path stroke-linecap="round" d="M2 20h20" />
+                </svg>
+              }
+              @case ('perifericos') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="7" y="2" width="10" height="18" rx="5" />
+                  <path stroke-linecap="round" d="M12 6v4" />
+                </svg>
+              }
+              @case ('audio') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z" />
+                  <path stroke-linecap="round" d="M15.54 8.46a5 5 0 010 7.07M18.07 5.93a9 9 0 010 12.14" />
+                </svg>
+              }
+              @case ('filmacion') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h4l2-2h4l2 2h4v10H4V8z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              }
+              @case ('stands') {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="5" y="3" width="14" height="11" rx="1.5" />
+                  <path stroke-linecap="round" d="M8 21h8" />
+                  <path stroke-linecap="round" d="M12 14v7" />
+                  <path stroke-linecap="round" d="M9 14L7 21M15 14l2 7" />
+                </svg>
+              }
+              @default {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10" />
+                </svg>
+              }
+            }
+            <span>{{ tab.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="inv-rail__foot">
+        <span class="inv-rail__divider" aria-hidden="true"></span>
+        <div class="inv-rail__items inv-rail__items--bottom">
+          <button type="button" class="inv-rail__btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="inv-shell__main">
+    <div class="sol-page">
+  @if (paso() === 'exito') {
+    <div class="sol-layout">
+      <section class="sol-success inv-glass">
+        <div class="sol-success__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h2>¡Solicitud enviada con éxito!</h2>
+        <span class="sol-success__ref">#{{ solicitudRef() }}</span>
+        <p>
+          Hemos recibido tu solicitud. El equipo de TI revisará los detalles en un plazo de 24 horas hábiles.
+        </p>
+        <div class="sol-success__actions">
+          <button type="button" class="sol-btn sol-btn--primary" (click)="irMovimientos()">Ir a mis solicitudes</button>
+          <button type="button" class="sol-btn sol-btn--outline" (click)="irBodega()">Volver al inventario</button>
+        </div>
+      </section>
+
+      <aside class="sol-aside">
+        <ng-container *ngTemplateOutlet="sidebarProgreso" />
+        <ng-container *ngTemplateOutlet="sidebarResumen" />
+        <ng-container *ngTemplateOutlet="sidebarAyuda" />
+      </aside>
+    </div>
+  } @else if (paso() === 'formulario') {
+    <div class="sol-layout">
+      <section class="sol-form inv-glass">
+        <header class="sol-form__head">
+          <div class="sol-form__head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <rect x="3" y="5" width="18" height="12" rx="2" />
+              <path stroke-linecap="round" d="M2 19h20" />
+            </svg>
+          </div>
+          <div>
+            <h2>Detalles de la solicitud</h2>
+            <p>{{ articulosSeleccionados().length }} equipo{{ articulosSeleccionados().length === 1 ? '' : 's' }} seleccionado{{ articulosSeleccionados().length === 1 ? '' : 's' }}</p>
+          </div>
+        </header>
+
+        <div class="sol-tipo">
+          <div class="sol-tipo__tabs" role="tablist" aria-label="Tipo de entrega">
+            <button
+              type="button"
+              role="tab"
+              class="sol-tipo__tab"
+              [class.is-active]="tipoAsignacion() === 'por_tiempo'"
+              [attr.aria-selected]="tipoAsignacion() === 'por_tiempo'"
+              (click)="seleccionarTipo('por_tiempo')"
+            >
+              Por tiempo
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="sol-tipo__tab"
+              [class.is-active]="tipoAsignacion() === 'permanente'"
+              [attr.aria-selected]="tipoAsignacion() === 'permanente'"
+              (click)="seleccionarTipo('permanente')"
+            >
+              Asignación
+            </button>
+          </div>
+
+          <p class="sol-tipo__hint">
+            @if (tipoAsignacion() === 'por_tiempo') {
+              Préstamo con plazo. Admite prórroga y devolución.
+            } @else {
+              Uso personal indefinido. Termina al renovar o al desvincular.
+            }
+          </p>
+
+          <label class="sol-tipo__persona">
+            <span>¿Para quién es?</span>
+            <select
+              [ngModel]="integranteUuid() ?? ''"
+              (ngModelChange)="integranteUuid.set($event || null)"
+              name="integrante"
+              [class.is-sin-elegir]="integranteUuid() === null"
+            >
+              <option value="" disabled>Elige a quién va dirigido…</option>
+              <option [value]="PARA_MI">Para mí</option>
+              @for (p of integrantes(); track p.uuid) {
+                <option [value]="p.uuid">{{ etiquetaPersona(p) }}</option>
+              }
+            </select>
+            @if (integrantes().length === 0) {
+              <small>Aún no tienes integrantes con ficha creada.</small>
+            } @else if (integranteUuid() === null) {
+              <small>El equipo quedará a nombre de quien elijas aquí.</small>
+            }
+          </label>
+        </div>
+
+        <form class="sol-form__grid" (ngSubmit)="enviarSolicitud()">
+          <label>
+            <span>Agencia</span>
+            <input type="text" [value]="labelAgenciaVista()" readonly />
+          </label>
+          <!-- Este campo es el LÍDER que pide, no el integrante que recibe.
+               Ese se elige arriba, en «¿Para quién es?». Se llamaba «Nombre
+               completo» y, viniendo justo detrás del selector de integrante,
+               se leía como el nombre completo de la persona elegida. -->
+          <label>
+            <span>Líder solicitante</span>
+            <input type="text" [(ngModel)]="form.solicitante" name="solicitante" placeholder="Quien firma la solicitud" required />
+          </label>
+          <label>
+            <span>Departamento / Área</span>
+            <input type="text" [(ngModel)]="form.departamento" name="departamento" placeholder="Ej. Finanzas" />
+          </label>
+          <label>
+            <span>Fecha de solicitud</span>
+            <input
+              type="date"
+              [ngModel]="form.fechaSolicitud"
+              name="fechaSolicitud"
+              readonly
+              tabindex="-1"
+              (keydown)="$event.preventDefault()"
+              (click)="$event.preventDefault()"
+            />
+          </label>
+          @if (tipoAsignacion() !== 'permanente') {
+            <label class="sol-form__half">
+              <span>Fecha de entrega estimada</span>
+              <input type="date" [(ngModel)]="form.fechaNecesaria" name="fechaNecesaria" required />
+            </label>
+          }
+          <label class="sol-form__full">
+            <span>Motivo de la solicitud</span>
+            <textarea
+              rows="3"
+              [(ngModel)]="form.motivo"
+              name="motivo"
+              placeholder="Describa brevemente por qué requiere el equipo..."
+              required
+            ></textarea>
+          </label>
+          <label class="sol-form__full">
+            <span>Notas adicionales</span>
+            <textarea
+              rows="3"
+              [(ngModel)]="form.notas"
+              name="notas"
+              placeholder="Cualquier detalle extra..."
+            ></textarea>
+          </label>
+
+          @if (error()) {
+            <p class="sol-alert sol-alert--error sol-form__full" role="alert">{{ error() }}</p>
+          }
+
+          <div class="sol-form__actions sol-form__full">
+            <button type="button" class="sol-link-btn" (click)="volverSeleccion()">Cancelar</button>
+            <button type="submit" class="sol-btn sol-btn--primary" [disabled]="enviando()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path stroke-linecap="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
+              {{ enviando() ? 'Enviando...' : 'Enviar solicitud' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="sol-aside">
+        <ng-container *ngTemplateOutlet="sidebarProgreso" />
+        <ng-container *ngTemplateOutlet="sidebarResumen" />
+        <ng-container *ngTemplateOutlet="sidebarAyuda" />
+      </aside>
+    </div>
+  } @else {
+    <div class="sol-layout">
+      <section class="sol-catalog inv-glass" [class.is-ready]="!cargando()">
+        <div class="sol-filters">
+          <div class="sol-filters__search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3-3" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Buscar equipo..."
+              [ngModel]="busqueda()"
+              (ngModelChange)="busqueda.set($event)"
+              [disabled]="cargando()"
+            />
+          </div>
+          <div class="portal-agency-chip">
+            <span>{{ labelAgenciaVista() }} · {{ totalDisponibles() }} disponibles</span>
+          </div>
+        </div>
+
+        @if (cargando()) {
+          <div class="portal-loading" role="status" aria-live="polite">
+            <span class="portal-loading__orb" aria-hidden="true"></span>
+            <strong>Cargando información</strong>
+            <p>Estamos preparando el catálogo de equipos disponibles en tu agencia.</p>
+          </div>
+        } @else {
+        <div class="sol-grid">
+          @for (art of articulosFiltrados(); track art.uuid) {
+            @let estado = estadoArticulo(art);
+            @let selected = estaSeleccionado(art.uuid);
+            <article
+              class="sol-card"
+              [class.is-selected]="selected"
+              [class.is-disabled]="!puedeSeleccionar(art)"
+            >
+              <div class="sol-card__photo" [class.has-image]="!!art.imagen_url">
+                @if (art.imagen_url) {
+                  <img [src]="art.imagen_url" [alt]="art.nombre" />
+                } @else {
+                  <span class="sol-card__photo-empty" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <circle cx="9" cy="11" r="2" />
+                      <path stroke-linecap="round" d="M3 16l5-4 4 3 3-2 6 4" />
+                    </svg>
+                  </span>
+                }
+              </div>
+              <div class="sol-card__head">
+                <span class="sol-card__type-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <rect x="3" y="5" width="18" height="12" rx="2" />
+                    <path stroke-linecap="round" d="M2 19h20" />
+                  </svg>
+                </span>
+                <div class="inv-kit-estado">
+                  <span class="sol-badge" [class]="'sol-badge--' + estado.tipo">{{ estado.label }}</span>
+                  @if (esAccesorioKit(art)) {
+                    @let padre = padreDelKit(art);
+                    <details class="sol-card__kit">
+                      <summary
+                        class="inv-kit-chip"
+                        [attr.aria-label]="'Pertenece a ' + (padre?.nombre || 'un equipo')"
+                        title="Pertenece a un equipo"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                        </svg>
+                      </summary>
+                      <div class="inv-kit-panel">
+                        <p class="inv-kit-panel__eyebrow">Equipo al que pertenece</p>
+                        <p class="inv-kit-panel__nombre">{{ padre?.nombre || 'Equipo vinculado' }}</p>
+                        @if (padre) {
+                          <p class="inv-kit-panel__hint">S/N {{ padre.numero_serie || '—' }} · {{ padre.estado_nombre }}</p>
+                        }
+                      </div>
+                    </details>
+                  }
+                </div>
+              </div>
+
+              <h3>{{ art.nombre }}</h3>
+              <p class="sol-card__sub">{{ subtituloArticulo(art) }}</p>
+              @if (esPadreKit(art) && incluidosDe(art).length) {
+                <p class="sol-card__kit-hint">
+                  Incluye {{ incluidosDe(art).length }} accesorio(s) · se solicitan juntos
+                </p>
+              }
+
+              <div class="sol-card__specs">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" d="M6 19V5M18 19V5M6 9h12" /></svg>
+                  {{ etiquetaSerie(art) }}
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="3" /><path stroke-linecap="round" d="M4 12v5c0 1.66 3.58 3 8 3s8-1.34 8-3v-5" /></svg>
+                  {{ estado.label }}
+                </span>
+              </div>
+
+              <div class="sol-card__foot">
+                <code class="sol-card__code" [title]="etiquetaSerie(art)">{{ etiquetaSerie(art) }}</code>
+                @if (puedeSeleccionar(art)) {
+                  <button
+                    type="button"
+                    class="sol-btn"
+                    [class.sol-btn--selected]="selected"
+                    [class.sol-btn--outline]="!selected"
+                    (click)="toggleArticulo(art)"
+                  >
+                    @if (selected) {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path stroke-linecap="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      Seleccionado
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+                      </svg>
+                      {{ esAccesorioKit(art) ? 'Solicitar con el equipo' : 'Solicitar' }}
+                    }
+                  </button>
+                } @else {
+                  <span class="sol-card__unavail">No disponible</span>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="sol-grid__empty">
+              @if (!auth.agenciaUuid()) {
+                Tu usuario no tiene agencia asignada.
+              } @else {
+                No hay equipos en {{ labelAgenciaVista() }} con ese criterio.
+              }
+            </p>
+          }
+        </div>
+        }
+
+        @if (error()) {
+          <p class="sol-alert sol-alert--error" role="alert">{{ error() }}</p>
+        }
+        @if (mensajeQr()) {
+          <p class="sol-alert sol-alert--ok" role="status">{{ mensajeQr() }}</p>
+        }
+      </section>
+
+      <aside class="sol-aside" [class.is-loading]="cargando()">
+        <ng-container *ngTemplateOutlet="sidebarProgreso" />
+        <ng-container *ngTemplateOutlet="sidebarResumen" />
+        <ng-container *ngTemplateOutlet="sidebarAyuda" />
+      </aside>
+    </div>
+  }
+
+  @if (paso() === 'seleccion') {
+    <button
+      type="button"
+      class="sol-qr-fab"
+      (click)="abrirScanner()"
+      aria-label="Escanear QR para agregar al resumen"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path stroke-linecap="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
+        <rect x="7" y="7" width="4" height="4" rx="0.5" />
+        <rect x="13" y="7" width="4" height="4" rx="0.5" />
+        <rect x="7" y="13" width="4" height="4" rx="0.5" />
+        <path stroke-linecap="round" d="M13 13h1.5M17 13v1.5M13 17h4v-2.5" />
+      </svg>
+      <span>Escanear QR</span>
+    </button>
+  }
+
+  @if (scannerAbierto()) {
+    <div class="sol-qr-sheet" role="dialog" aria-modal="true" aria-label="Escanear código QR">
+      <div class="sol-qr-sheet__backdrop" (click)="cerrarScanner()"></div>
+      <div class="sol-qr-sheet__panel">
+        <header class="sol-qr-sheet__head">
+          <div>
+            <h2>Escanear equipo</h2>
+            <p>Apunta al QR del artículo para agregarlo al resumen.</p>
+          </div>
+          <button type="button" class="sol-qr-sheet__close" (click)="cerrarScanner()" aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+        <div #portalQrScanner class="sol-qr-sheet__camera"></div>
+        @if (errorScan()) {
+          <p class="sol-alert sol-alert--error" role="alert">{{ errorScan() }}</p>
+        }
+        <button type="button" class="sol-btn sol-btn--outline sol-btn--block" (click)="cerrarScanner()">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  }
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar templates -->
+<ng-template #sidebarProgreso>
+  <div class="sol-panel inv-glass">
+    <h3>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path stroke-linecap="round" d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+      </svg>
+      Tu progreso
+    </h3>
+    <ol class="sol-progress">
+      <li [class.is-done]="paso() !== 'seleccion'" [class.is-active]="paso() === 'seleccion'">
+        @if (paso() !== 'seleccion') {
+          <span class="sol-progress__dot sol-progress__dot--done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+        } @else {
+          <span class="sol-progress__dot sol-progress__dot--active">1</span>
+        }
+        Seleccionar equipo
+      </li>
+      <li [class.is-done]="paso() === 'exito'" [class.is-active]="paso() === 'formulario' || paso() === 'exito'">
+        @if (paso() === 'exito') {
+          <span class="sol-progress__dot sol-progress__dot--done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+        } @else if (paso() === 'formulario') {
+          <span class="sol-progress__dot sol-progress__dot--active">2</span>
+        } @else {
+          <span class="sol-progress__dot sol-progress__dot--muted"></span>
+        }
+        Enviar solicitud
+      </li>
+    </ol>
+  </div>
+</ng-template>
+
+<ng-template #sidebarResumen>
+  <div class="sol-panel inv-glass">
+    <h3>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path stroke-linecap="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+        <path stroke-linecap="round" d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+      </svg>
+      Resumen
+    </h3>
+
+    <dl class="sol-summary">
+      <div>
+        <dt>Agencia</dt>
+        <dd>{{ labelAgenciaVista() }}</dd>
+      </div>
+      <div>
+        <dt>Disponibles</dt>
+        <dd class="sol-summary__ok">{{ totalDisponibles() }} equipos</dd>
+      </div>
+    </dl>
+
+    @if (gruposCarrito().length > 0) {
+      <ul class="sol-summary__items">
+        @for (grupo of gruposCarrito(); track grupo.padre.uuid) {
+          <li>
+            <div class="sol-summary__item-head">
+              <strong>{{ grupo.padre.nombre }}</strong>
+              <code>{{ etiquetaSerie(grupo.padre) }}</code>
+            </div>
+            <span class="sol-summary__status">
+              <span class="sol-summary__status-dot"></span>
+              DISPONIBLE
+            </span>
+            @if (grupo.incluidos.length) {
+              <ul class="sol-summary__incluidos">
+                @for (inc of grupo.incluidos; track inc.uuid) {
+                  <li>{{ inc.nombre }}</li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (paso() === 'seleccion' && seleccionados().length === 1) {
+      @let art = articulosSeleccionados()[0];
+      <dl class="sol-summary sol-summary--selection">
+        <div>
+          <dt>Seleccionado</dt>
+          <dd><span class="sol-summary__pill">{{ etiquetaSerie(art) }}</span></dd>
+        </div>
+        <div>
+          <dt>Estado</dt>
+          <dd><span class="sol-summary__pill sol-summary__pill--ok">DISPONIBLE</span></dd>
+        </div>
+      </dl>
+    } @else if (paso() === 'seleccion' && seleccionados().length === 0) {
+      <p class="sol-summary__hint">Seleccionado: <span class="sol-summary__none">—</span></p>
+    }
+
+    @if (paso() === 'seleccion') {
+      <button
+        type="button"
+        class="sol-btn sol-btn--primary sol-btn--block"
+        [disabled]="seleccionados().length === 0"
+        (click)="continuar()"
+      >
+        Continuar solicitud
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    } @else if (paso() === 'formulario') {
+      <button type="button" class="sol-btn sol-btn--primary sol-btn--block" [disabled]="enviando()" (click)="enviarSolicitud()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+        </svg>
+        {{ enviando() ? 'Enviando...' : 'Enviar solicitud' }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #sidebarAyuda>
+  <div class="sol-panel inv-glass sol-panel--help">
+    <h3>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path stroke-linecap="round" d="M9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01" />
+      </svg>
+      Ayuda
+    </h3>
+    <p>¿No encuentras lo que necesitas? Escríbenos a <strong>soporte&#64;example.com</strong> o revisa las otras agencias.</p>
+    <a
+      class="sol-btn sol-btn--outline sol-btn--block"
+      href="https://mail.google.com/mail/?view=cm&fs=1&to=soporte%40example.com&su=Asistencia%20-%20Solicitud%20de%20equipo&body=Hola%20Soporte%2C%0A%0AJunto%20con%20saludar%2C%20necesito%20asistencia%20con%20una%20solicitud%20de%20equipo%20desde%20el%20portal%20de%20inventario%20de%20bodega.%0A%0ASolicito%20asistencia%20con%20lo%20siguiente%3A%0A%0A%0A%0AQuedo%20a%20la%20espera%20de%20sus%20comentarios%20para%20proceder%20con%20la%20solicitud.%20Estar%C3%A9%20atento%20a%20cualquier%20novedad.%0A%0AGracias.%20Saludos."
+      target="_blank"
+      rel="noopener noreferrer"
+    >Contactar soporte</a>
+  </div>
+</ng-template>

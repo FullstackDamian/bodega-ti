@@ -1,0 +1,144 @@
+@if (open && solicitud) {
+  <div class="dev-modal" role="dialog" aria-modal="true" aria-labelledby="dev-modal-title">
+    <button type="button" class="dev-modal__backdrop" (click)="cerrar()" aria-label="Cerrar"></button>
+    <div class="dev-modal__panel inv-glass">
+      <header class="dev-modal__head">
+        <div class="dev-modal__titles">
+          <h2 id="dev-modal-title">Solicitar devolución</h2>
+          <p>{{ equipoLabel }}</p>
+        </div>
+        <button type="button" class="dev-modal__close" (click)="cerrar()" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+
+      <dl class="dev-modal__resumen">
+        @if (solicitud!.referencia) {
+          <div>
+            <dt>Referencia</dt>
+            <dd><code>{{ solicitud!.referencia }}</code></dd>
+          </div>
+        }
+        @if (solicitud!.fechaEntrega) {
+          <div>
+            <dt>Entregado</dt>
+            <dd>{{ solicitud!.fechaEntrega | date: 'mediumDate' }}</dd>
+          </div>
+        }
+        @if (solicitud!.fechaDevolucionPrevista) {
+          <div>
+            <dt>Devolución prevista</dt>
+            <dd [class.is-overdue]="vencida">
+              {{ solicitud!.fechaDevolucionPrevista | date: 'mediumDate' }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (vencida) {
+        <p class="dev-modal__alert" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M12 9v4M12 17h.01" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+          </svg>
+          <span>
+            Préstamo fuera de plazo
+            @if (diasAtraso > 0) {
+              — {{ diasAtraso }} {{ diasAtraso === 1 ? 'día' : 'días' }} de atraso.
+            } @else {
+              . Al devolverlo se registrará el atraso.
+            }
+          </span>
+        </p>
+      }
+
+      <form class="dev-modal__form" (ngSubmit)="enviar()">
+        <label>
+          <span>Motivo de la devolución <em>*</em></span>
+          <app-ui-select
+            [ngModel]="motivo()"
+            (ngModelChange)="motivo.set($event)"
+            name="motivo"
+            [options]="motivoOptions"
+            placeholder="Selecciona un motivo"
+            ariaLabel="Motivo de la devolución"
+          />
+        </label>
+
+        <label>
+          <span>Comentarios extras</span>
+          <textarea
+            [ngModel]="comentarios()"
+            (ngModelChange)="comentarios.set($event)"
+            name="comentarios"
+            rows="3"
+            placeholder="Detalle opcional del estado del equipo, accesorios, etc."
+          ></textarea>
+        </label>
+
+        <div class="dev-modal__fotos">
+          <div class="dev-modal__fotos-head">
+            <span>Imágenes del equipo <small class="dev-modal__optional">(opcional)</small></span>
+            <small [class.is-complete]="previews().length > 0">
+              {{ previews().length }} / {{ maxImagenes }}
+            </small>
+          </div>
+          <p class="dev-modal__hint">
+            Puedes adjuntar fotos del equipo si quieres dejar evidencia; no son obligatorias.
+          </p>
+
+          <div class="dev-modal__thumbs">
+            @for (src of previews(); track $index) {
+              <div class="dev-modal__thumb">
+                <img [src]="src" alt="Vista previa {{ $index + 1 }}" />
+                <button type="button" (click)="quitarImagen($index)" aria-label="Quitar imagen">×</button>
+              </div>
+            }
+            @if (previews().length < maxImagenes) {
+              <label class="dev-modal__add">
+                <input type="file" accept="image/*" multiple (change)="onFileChange($event)" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <circle cx="9" cy="11" r="1.6" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-4.2-4.2a1.5 1.5 0 00-2.1 0L7 18" />
+                </svg>
+                <small>Agregar foto</small>
+              </label>
+            }
+          </div>
+        </div>
+
+        @if (error()) {
+          <p class="dev-modal__error" role="alert">{{ error() }}</p>
+        }
+
+        <footer class="dev-modal__actions">
+          <p class="dev-modal__nota">
+            Solicita la devolución únicamente cuando vayas a entregar el equipo en bodega
+            el mismo día. El préstamo y los días de atraso continuarán hasta que un
+            bodeguero confirme la recepción física.
+          </p>
+          <div class="dev-modal__botones">
+            <button type="button" class="dev-btn dev-btn--ghost" (click)="cerrar()" [disabled]="guardando">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="dev-btn dev-btn--primary"
+              [disabled]="!formularioValido() || guardando"
+            >
+              @if (guardando) {
+                <span class="dev-btn__spinner" aria-hidden="true"></span>
+                Enviando…
+              } @else {
+                Enviar solicitud
+              }
+            </button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,87 @@
+<header class="page-header">
+  <div>
+    <h1>Panel general</h1>
+    <p class="page-header__desc">Resumen del inventario, disponibilidad y solicitudes activas.</p>
+  </div>
+</header>
+
+<section class="stats-grid" aria-label="Indicadores">
+  <article class="stat-card">
+    <span class="stat-card__label">Total equipos</span>
+    <strong class="stat-card__value">{{ stats().totalEquipos }}</strong>
+  </article>
+  <article class="stat-card stat-card--success">
+    <span class="stat-card__label">Disponibles</span>
+    <strong class="stat-card__value">{{ stats().disponibles }}</strong>
+  </article>
+  <article class="stat-card stat-card--danger">
+    <span class="stat-card__label">No disponibles</span>
+    <strong class="stat-card__value">{{ stats().noDisponibles }}</strong>
+  </article>
+  <article class="stat-card stat-card--warning">
+    <span class="stat-card__label">En mantenimiento</span>
+    <strong class="stat-card__value">{{ stats().enMantenimiento }}</strong>
+  </article>
+  <article class="stat-card">
+    <span class="stat-card__label">Solicitudes pendientes</span>
+    <strong class="stat-card__value">{{ stats().solicitudesPendientes }}</strong>
+  </article>
+  <article class="stat-card stat-card--info">
+    <span class="stat-card__label">Entregas activas</span>
+    <strong class="stat-card__value">{{ stats().entregasActivas }}</strong>
+  </article>
+</section>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card__header">
+      <h2>Equipos recientes</h2>
+      <a routerLink="/admin/inventario" class="link">Ver inventario →</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Equipo</th>
+            <th>Estado</th>
+            <th>Asignado a</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (eq of equipos().slice(0, 5); track eq.id) {
+            <tr>
+              <td><code>{{ eq.codigo }}</code></td>
+              <td>{{ eq.nombre }}</td>
+              <td>
+                <app-status-badge [tipo]="eq.estado" [label]="labelEstadoEquipo(eq.estado)" />
+              </td>
+              <td>{{ eq.asignadoA ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__header">
+      <h2>Próximas solicitudes</h2>
+      <a routerLink="/admin/agenda" class="link">Ver solicitudes →</a>
+    </div>
+    <ul class="timeline">
+      @for (sol of solicitudes().slice(0, 5); track sol.id) {
+        <li class="timeline__item">
+          <div class="timeline__meta">
+            <app-status-badge [tipo]="sol.estado" [label]="labelEstadoSolicitud(sol.estado)" />
+            <span class="timeline__date">{{ sol.fechaNecesaria | date: 'mediumDate' }}</span>
+          </div>
+          <p class="timeline__title">{{ sol.solicitante }} — {{ nombreEquipo(sol.equipoId) }}</p>
+          <p class="timeline__desc">{{ sol.motivo }}</p>
+        </li>
+      } @empty {
+        <li class="empty">No hay solicitudes registradas.</li>
+      }
+    </ul>
+  </section>
+</div>

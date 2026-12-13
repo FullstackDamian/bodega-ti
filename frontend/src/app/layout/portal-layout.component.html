@@ -1,0 +1,138 @@
+<div class="bodega-shell">
+  <app-mobile-chrome mode="portal" />
+
+  <header class="bodega-topbar">
+    <a routerLink="/portal/bodega" class="bodega-topbar__brand" aria-label="BodegaTI — Portal usuario">
+      <img
+        class="bodega-topbar__ui-mark"
+        src="images/login/marca.png"
+        alt="BodegaTI"
+        width="64"
+        height="64"
+      />
+    </a>
+
+    <nav class="bodega-topbar__nav" aria-label="Navegación portal">
+      <a routerLink="/portal/bodega" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+        </svg>
+        Existencias
+      </a>
+      <a routerLink="/portal/solicitud" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+        </svg>
+        Solicitar
+      </a>
+      <a routerLink="/portal/movimientos" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" d="M7 17l5-5 5 5M7 7l5 5 5-5" />
+        </svg>
+        Mis movimientos
+      </a>
+      @if (auth.esLider()) {
+      <a routerLink="/portal/equipo" routerLinkActive="is-active" class="bodega-topbar__tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM22 20v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        Mi equipo
+      </a>
+      }
+    </nav>
+
+    <div class="bodega-topbar__end">
+      <div class="portal-notif" #notifMenu (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="bodega-topbar__icon-btn"
+          [class.bodega-topbar__icon-btn--notify]="notificaciones.tieneNoLeidas()"
+          (click)="toggleNotificaciones($event)"
+          [attr.aria-expanded]="panelNotifsAbierto()"
+          aria-label="Notificaciones"
+          title="Notificaciones"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5" />
+            <path stroke-linecap="round" d="M9.5 17a2.5 2.5 0 005 0" />
+          </svg>
+          @if (notificaciones.contadorNoLeidas(); as n) {
+            @if (n > 0) {
+              <span class="portal-notif__badge">{{ n > 9 ? '9+' : n }}</span>
+            }
+          }
+        </button>
+
+        @if (panelNotifsAbierto()) {
+          <div class="portal-notif__panel" role="menu" aria-label="Panel de notificaciones">
+            <div class="portal-notif__head">
+              <strong>Notificaciones</strong>
+              @if (notificaciones.tieneNoLeidas()) {
+                <button type="button" class="portal-notif__link" (click)="marcarTodasLeidas()">Marcar leídas</button>
+              }
+            </div>
+            <ul class="portal-notif__list">
+              @for (n of notificaciones.notificaciones(); track n.id) {
+                <li [class.is-unread]="!n.leida">
+                  <button type="button" class="portal-notif__item" (click)="irAMovimientos(n)">
+                    <strong>{{ n.titulo }}</strong>
+                    <span>{{ n.mensaje }}</span>
+                    <small>
+                      {{ n.creadoEn | date: 'short' }}
+                      @if (n.correoEnviado) { · Correo enviado }
+                    </small>
+                  </button>
+                </li>
+              } @empty {
+                <li class="portal-notif__empty">
+                @if (notificaciones.cargandoNotifs()) {
+                  Cargando…
+                } @else if (notificaciones.desactualizada()) {
+                  No se pudo actualizar. Se reintenta solo.
+                } @else {
+                  Sin notificaciones por ahora.
+                }
+              </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="bodega-topbar__icon-btn bodega-topbar__icon-btn--theme"
+        (click)="theme.toggle()"
+        [class.is-active]="theme.theme() === 'dark'"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'"
+      >
+        @if (theme.theme() === 'dark') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z" />
+          </svg>
+        }
+      </button>
+
+      <div class="bodega-topbar__profile">
+        <span class="bodega-topbar__avatar" aria-hidden="true">{{ auth.iniciales() }}</span>
+        <span class="bodega-topbar__profile-text">
+          <strong>{{ auth.displayNombre() }}</strong>
+          @if (agenciaLabelTopbar(); as agencia) {
+            <small>{{ agencia }} · {{ auth.rolLabel() }}</small>
+          } @else {
+            <small>{{ auth.rolLabel() }}</small>
+          }
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="bodega-main">
+    <router-outlet />
+  </main>
+</div>

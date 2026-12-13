@@ -1,0 +1,65 @@
+<div class="usr-actions">
+  <button
+    #trigger
+    type="button"
+    class="usr-actions__trigger"
+    [class.usr-actions__trigger--open]="abierto()"
+    [attr.aria-expanded]="abierto()"
+    aria-haspopup="menu"
+    aria-label="Opciones de usuario"
+    [disabled]="disabled"
+    (click)="toggleMenu($event)"
+  >
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="1.75" />
+      <circle cx="12" cy="12" r="1.75" />
+      <circle cx="12" cy="19" r="1.75" />
+    </svg>
+  </button>
+</div>
+
+<div
+  #menu
+  class="usr-actions__menu"
+  [class.usr-actions__menu--open]="abierto()"
+  [class.usr-actions__menu--up]="abrirArriba()"
+  role="menu"
+  [attr.aria-hidden]="!abierto()"
+  [style.top.px]="menuPos().top"
+  [style.left.px]="menuPos().left"
+  (click)="$event.stopPropagation()"
+>
+  <button type="button" class="usr-actions__item" role="menuitem" (click)="onEditar($event)">
+    <span class="usr-actions__item-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path stroke-linecap="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+        <path stroke-linecap="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    </span>
+    <span class="usr-actions__item-label">Editar</span>
+  </button>
+
+  <span class="usr-actions__divider" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    class="usr-actions__item"
+    [class.usr-actions__item--danger]="activo"
+    [class.usr-actions__item--success]="!activo"
+    role="menuitem"
+    (click)="onToggleActivo($event)"
+  >
+    <span class="usr-actions__item-icon" aria-hidden="true">
+      @if (activo) {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" d="M20 6L9 17l-5-5" />
+        </svg>
+      }
+    </span>
+    <span class="usr-actions__item-label">{{ activo ? 'Desactivar' : 'Activar' }}</span>
+  </button>
+</div>
