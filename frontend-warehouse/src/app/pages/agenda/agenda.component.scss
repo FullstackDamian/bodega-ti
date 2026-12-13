@@ -69,17 +69,10 @@
 }
 
 .inv-estadistica--usr-bodegueros {
-  .inv-estadistica__dot {
-    background: var(--ui-blue-500);
-  }
+  --kpi: var(--ui-blue-500);
 
   .inv-estadistica__value {
     color: var(--dash-accent);
-  }
-
-  &.is-active {
-    border-color: rgba(79, 139, 255, 0.35);
-    background: rgba(37, 99, 235, 0.08);
   }
 }
 
@@ -94,12 +87,10 @@
 }
 
 .inv-estadistica--usr-admins {
-  .inv-estadistica__dot {
-    background: var(--ui-status-violet, #7c3aed);
-  }
+  --kpi: var(--ui-status-violet, #7c3aed);
 
   .inv-estadistica__value {
-    color: #7c3aed;
+    color: var(--ui-status-violet, #7c3aed);
   }
 }
 
@@ -109,9 +100,7 @@
 }
 
 .inv-estadistica--usr-activos {
-  .inv-estadistica__dot {
-    background: var(--ui-status-success);
-  }
+  --kpi: var(--ui-status-success);
 
   .inv-estadistica__value {
     color: var(--dash-stat-val-disponibles);
