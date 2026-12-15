@@ -36,6 +36,7 @@ un mensaje claro en vez de fallar de forma rara.
 | `test_endpoints_organizacion.py` | El código HTTP y el **mensaje**. Los 409 de este sistema prescriben una salida; hay una prueba que la recorre entera para comprobar que sigue siendo cierta. |
 | `test_equipo_obligatorio.py` | Que un Team Leader o un Team Member no existan sin equipo, y que ningún cambio de rol, agencia o equipo deje artículos fuera de su bodega. |
 | `test_categoria_icono.py` | Que el icono propio de una categoría solo pueda ser un trazo, en la API y en la base. |
+| `test_articulo_imagen.py` | Que la foto de un artículo pese poco, sea WebP o JPEG y solo la vea su agencia. |
 | `test_custodias.py` | Nacer, cerrarse y volver a abrirse. `reabrir_ultimo_retorno` es la escritura más guardada del repositorio —cuatro condiciones— y no tenía ni el camino feliz cubierto. |
 | `test_notificaciones.py` | Que el aviso nazca al decidir, que llegue solo a su dueño, y que marcarlo como visto sea honesto. |
 | `test_avisos_vivos.py` | El empujón en tiempo real. La prueba que sostiene el diseño: **un `NOTIFY` dentro de una transacción revertida no sale**. Es una garantía de Postgres, no del código, así que se comprueba ejecutándola. |

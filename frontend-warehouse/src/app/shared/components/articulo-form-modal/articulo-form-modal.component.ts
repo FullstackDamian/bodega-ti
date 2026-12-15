@@ -13,6 +13,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
+import { comprimirFoto } from '../../../core/utils/foto-articulo.utils';
 import {
   Articulo,
   ArticuloCreatePayload,
@@ -213,7 +214,7 @@ export class ArticuloFormModalComponent implements OnChanges, OnDestroy {
   imagenDirty = false;
   /** Data URL nueva; null si se quitó o no hay. */
   imagenNueva: string | null = null;
-  readonly maxBytesImagen = 2.5 * 1024 * 1024;
+  preparandoFoto = false;
 
   modoCategoriaFija = false;
   agenciaNombre = '';
@@ -498,29 +499,23 @@ export class ArticuloFormModalComponent implements OnChanges, OnDestroy {
     this.hintAbierta = null;
   }
 
-  onImagenChange(event: Event): void {
+  async onImagenChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      this.error = 'Selecciona un archivo de imagen (jpeg, png, webp o gif).';
-      return;
-    }
-    if (file.size > this.maxBytesImagen) {
-      this.error = `La imagen debe pesar menos de ${Math.round(this.maxBytesImagen / 1024 / 1024)} MB.`;
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? '');
-      if (!dataUrl) return;
-      this.imagenNueva = dataUrl;
-      this.imagenPreview = dataUrl;
+    this.preparandoFoto = true;
+    this.error = null;
+    try {
+      const foto = await comprimirFoto(file);
+      this.imagenNueva = foto;
+      this.imagenPreview = foto;
       this.imagenDirty = true;
-      this.error = null;
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      this.error = err instanceof Error ? err.message : 'No se pudo leer la imagen.';
+    } finally {
+      this.preparandoFoto = false;
+    }
   }
 
   quitarImagen(): void {
@@ -911,15 +906,7 @@ export class ArticuloFormModalComponent implements OnChanges, OnDestroy {
       this.subcategorias = actual ? [actual] : [];
     }
 
-    const imagenUrl = articulo.imagen_url?.trim() || null;
-    if (!imagenUrl) {
-      this.imagenPreview = null;
-    } else if (imagenUrl.startsWith('data:') || imagenUrl.includes('?')) {
-      this.imagenPreview = imagenUrl;
-    } else {
-      // Evita caché de 404 si la foto se subió con ng serve ya levantado.
-      this.imagenPreview = `${imagenUrl}?t=${Date.now()}`;
-    }
+    this.imagenPreview = articulo.imagen_url ?? null;
     this.imagenNueva = null;
     this.imagenDirty = false;
   }

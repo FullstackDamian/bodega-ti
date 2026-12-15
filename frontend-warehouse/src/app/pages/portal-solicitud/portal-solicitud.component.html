@@ -269,7 +269,7 @@
             >
               <div class="sol-card__photo" [class.has-image]="!!art.imagen_url">
                 @if (art.imagen_url) {
-                  <img [src]="art.imagen_url" [alt]="art.nombre" />
+                  <img loading="lazy" decoding="async" [src]="art.imagen_url" [alt]="art.nombre" />
                 } @else {
                   <span class="sol-card__photo-empty" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

@@ -219,7 +219,7 @@
                 >
                   <div class="qr-mobile-item__photo" [class.has-image]="!!fila.articulo.imagen_url">
                     @if (fila.articulo.imagen_url) {
-                      <img [src]="fila.articulo.imagen_url" [alt]="fila.articulo.nombre" />
+                      <img loading="lazy" decoding="async" [src]="fila.articulo.imagen_url" [alt]="fila.articulo.nombre" />
                     } @else {
                       <span class="qr-mobile-item__photo-empty" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

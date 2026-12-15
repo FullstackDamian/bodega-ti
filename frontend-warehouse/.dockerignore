@@ -1,5 +1,4 @@
 node_modules
 dist
 .angular
-public/images/articulos/*
 public/images/devoluciones/*

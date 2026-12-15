@@ -121,7 +121,7 @@ app.include_router(notificacion.router, prefix=API_PREFIX)
 # necesitan su propia entrada—.
 app.include_router(ws_notificacion.router)
 
-# Fotos runtime (artículos / devoluciones). ng serve no siempre sirve
+# Fotos de devolución. ng serve no siempre sirve
 # archivos escritos después de arrancar; el front proxea /images → aquí.
 _images_dir = images_root()
 app.mount(

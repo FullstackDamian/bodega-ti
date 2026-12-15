@@ -29,7 +29,6 @@
                 "glob": "**/*",
                 "input": "public",
                 "ignore": [
-                                        "images/articulos/**",
                     "images/devoluciones/**"
                   ]
               }
